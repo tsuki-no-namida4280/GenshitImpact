@@ -1,6 +1,6 @@
 {
   "name": "genshit-impact",
-  "version": "0.1.8",
+  "version": "1.0.1",
   "description": "GenShit-Impact 內容組共用排程與火花看板",
   "private": true,
   "engines": { "node": ">=24" },

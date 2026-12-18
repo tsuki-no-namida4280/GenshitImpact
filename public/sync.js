@@ -12,6 +12,10 @@ function post(path,body){
 async function read(){
  const res=await fetch('/api/state',{cache:'no-store',signal:AbortSignal.timeout(10000)})
  if(!res.ok)throw Error('無法取得共用看板。')
+ if(res.headers.get('X-StudioFlow-Board')==='test'){
+  document.body.classList.add('test-board')
+  document.title='[Codex 測試] GenShit-Impact'
+ }
  return res.json()
 }
 function restore(data){
@@ -72,7 +76,7 @@ function summary(message,old,now){
 }
 function lock(on){
  busy=on
- for(const el of [app,dlg,$('head'),$('toast')])el.inert=on
+ for(const el of [app,dlg,$('member-editor'),$('head'),$('toast'),$('drafts')])el.inert=on
 }
 function conflict(s,old,wanted){
  const info=edited(old.list,wanted.list).map(id=>{
@@ -84,7 +88,7 @@ function conflict(s,old,wanted){
  pop('同時編輯衝突','<p>另一位同事先儲存了修改。已保留最新版本，請對照後重新編輯。</p>'+info+(text?'<textarea readonly rows="4">'+esc(text)+'</textarea>':'')+btn('查看最新看板','closeBox()','primary'))
  return false
 }
-async function finish(message,{undoing=false,locate,landed=false}={}){
+async function finish(message,{undoing=false,locate,landed=false,keepOpen=false}={}){
  if(busy)return false
  const old=snapshot,wanted=copy(model())
  let data=wanted,version=rev,base=old
@@ -102,7 +106,9 @@ async function finish(message,{undoing=false,locate,landed=false}={}){
    if(!res.ok)throw Error(s.error||'同步失敗')
    before=undoing?null:{prior:base,after:s.data}
    const pending=s.events.filter(e=>e.rev>rev&&e.client!==client)
-   update(s);closeBox();paint();say(message,!undoing)
+   update(s)
+   if(!keepOpen)closeBox()
+   paint();say(message,!undoing)
    if(locate)revealWork(locate,{keep:landed})
    if(pending.length)showChanges(pending,false)
    return true
@@ -112,7 +118,8 @@ async function finish(message,{undoing=false,locate,landed=false}={}){
   const message='未能儲存，請確認連線後再試。'+e.message
   if(dlg.open){
    $('save-error')?.remove()
-   dlg.querySelector('.pad')?.insertAdjacentHTML('afterbegin','<div class="inform amber" id="save-error">'+esc(message)+'</div>')
+   const active=$('member-editor').open?$('member-editor'):dlg
+   active.querySelector('.pad')?.insertAdjacentHTML('afterbegin','<div class="inform amber" role="alert" id="save-error">'+esc(message)+'</div>')
   }else say(message)
   return false
  }finally{lock(false);syncLater()}
@@ -192,7 +199,8 @@ function connect(){
  })
 }
 function members(){
- pop('內容組成員','<p class="muted">點選姓名切換目前身分。試用版由團隊共用，所有成員都能改排程。</p><div class="members">'+people.map(([nm,role],i)=>'<div class="pair">'+btn(face(i)+esc(nm)+' <small>'+esc(role)+'</small>'+(i===me?' ✓':''),'switchMember('+i+')','flat '+(i===me?'blue':''))+'<div class="row">'+btn('編輯','personForm('+i+')','small flat')+(i===me?'':btn(people[i][3]?'顯示':'隱藏','hideRow('+i+')','small flat'))+'</div>'+'</div>').join('')+'</div><div class="pair">'+(people.length<10?btn(ic('plus')+'新增成員','personForm(-1)','soft'):'')+(list.some(t=>t.sample)||topics.some(t=>t.sample)?btn('移除範例資料','clearSamples()','flat alertbtn'):'')+'</div>')
+ pop('內容組成員','<p class="muted">目前 '+people.length+' 人，上限 '+teamLimit+' 人。點選姓名可切換身分，所有成員都能改排程。</p><div class="members">'+people.map(([nm,role],i)=>'<div class="pair">'+btn(face(i)+esc(nm)+' <small>'+esc(role)+'</small>'+(i===me?' ✓':''),'switchMember('+i+')','flat '+(i===me?'blue':''))+'<div class="row">'+btn('編輯','personForm('+i+')','small flat')+(i===me?'':btn(people[i][3]?'顯示':'隱藏','hideRow('+i+')','small flat'))+'</div>'+'</div>').join('')+'</div><div class="pair">'+(people.length<teamLimit?btn(ic('plus')+'新增成員','personForm(-1)','soft'):'')+(list.some(t=>t.sample)||topics.some(t=>t.sample)?btn('移除範例資料','clearSamples()','flat alertbtn'):'')+'</div>')
+ drafts.render()
 }
 function hideRow(i){
  if(!people[i][3]&&list.some(t=>t.p===i&&!t.done&&t.d>=localDay())){
@@ -203,19 +211,42 @@ function hideRow(i){
  finish((people[i][3]?'隱藏':'顯示')+name(i)+' 的排程列')
 }
 function switchMember(i){
- me=i;localStorage.setItem('sf-actor',String(i));unread=events.some(e=>e.client!==client&&e.rev>Number(localStorage.getItem(readKey())||0));before=null;closeBox();connect();paint();say('已切換為 '+name(me))
+ me=i;localStorage.setItem('sf-actor',String(i));unread=events.some(e=>e.client!==client&&e.rev>Number(localStorage.getItem(readKey())||0));before=null;closeBox();connect();paint();drafts.render();say('已切換為 '+name(me))
 }
+const memberEditor=$('member-editor')
+memberEditor.addEventListener('cancel',event=>{if(busy)event.preventDefault()})
 function personForm(i){
- pop(i<0?'新增成員':'編輯成員','<input id="member" maxlength="18" placeholder="姓名" value="'+esc(people[i]?.[0]||'')+'"><input id="role" maxlength="24" placeholder="職稱（選填）" value="'+esc(people[i]?.[1]||'')+'">'+btn('儲存','updatePerson('+i+')','primary'))
+ const rows=dlg.querySelector('.members')
+ const top=rows.scrollTop
+ const bottom=top>0&&rows.scrollHeight-rows.clientHeight-top<2
+ memberEditor.onclose=()=>{
+  if(rows.isConnected)rows.scrollTop=bottom?rows.scrollHeight:top
+ }
+ memberEditor.querySelector('#save-error')?.remove()
+ $('member-heading').textContent=i<0?'新增成員':'編輯成員'
+ $('member').value=people[i]?.[0]||''
+ $('role').value=people[i]?.[1]||''
+ memberEditor.dataset.index=i
+ memberEditor.showModal()
 }
-function updatePerson(i){
+memberEditor.querySelector('form').addEventListener('submit',async event=>{
+ event.preventDefault()
+ if(busy)return
+ const i=Number(memberEditor.dataset.index)
  const nm=$('member').value.trim()
  if(!nm||people.some((p,j)=>j!==i&&p[0]===nm)){alert('請輸入尚未使用的姓名。');return}
+ const top=dlg.querySelector('.members').scrollTop
  save()
  const p=[nm,$('role').value.trim(),people[i]?.[2]??2,!!people[i]?.[3]]
  if(i<0)people.push(p);else people[i]=p
- finish((i<0?'新增成員 ':'更新成員 ')+nm)
-}
+ if(!await finish((i<0?'新增成員 ':'更新成員 ')+nm,{keepOpen:true}))return
+ memberEditor.close()
+ members()
+ dlg.querySelector('.members').scrollTop=top
+ const row=dlg.querySelector('.members').children[i<0?people.length-1:i]
+ row.querySelector('.row button').focus({preventScroll:true})
+ if(i<0)row.scrollIntoView({block:'nearest'})
+})
 function clearSamples(){
  if(!confirm('將移除全隊的範例工作和範例點子，包括範例上的修改和留言。自行新增的工作、點子及成員都會保留。'))return
  save();list=list.filter(t=>!t.sample);topics=topics.filter(t=>!t.sample)
@@ -236,7 +267,7 @@ async function init(){
    s=await reply.json()
    if(!s.data)throw Error(s.error||'初始化失敗')
   }
-  update(s);paint();connect()
+  update(s);paint();connect();drafts.load()
   setInterval(()=>{if(waiting>rev)receive()},3000)
   setInterval(()=>{if(!busy&&!drag&&!viewMotion&&!dlg.open&&!section&&span===1&&d===localDay())board()},60000)
  }catch(e){

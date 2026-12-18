@@ -9,7 +9,7 @@ const tool=(k,fn,name)=>btn(ic(k),fn,'flat sq',name)
 const seq=(n,s=0)=>Array.from({length:n},(_,i)=>i+s)
 const palette=[['#fff1c9','#75440d','#e3a52d'],['#d9f4e9','#156450','#2ab18a'],['#dfebff','#184b9a','#518bf3'],['#f1e6ff','#7439a3','#ab71e0'],['#e2f4fa','#22667f','#4cabc8'],['#ffe3e0','#ae342a','#ee5d51'],['#fce7f2','#94476e','#da73a3']]
 const theme=k=>'--tint:'+palette[k][0]+';--txt:'+palette[k][1]+';--bar:'+palette[k][2]
-const people=[['林予安','內容編導',0],['周子晴','內容編導',0],['陳柏翰','影片剪輯',2],['黃思涵','影片剪輯',2],['吳承祐','攝影',1],['張雅筑','平面設計',3],['許家瑜','社群企劃',4],['郭冠廷','直播執行',1]]
+const people=[['林予安','內容編導',0],['周子晴','內容編導',0],['陳柏翰','影片剪輯',2],['黃思涵','影片剪輯',2],['吳承祐','攝影',1],['張雅筑','平面設計',3],['許家瑜','社群企劃',4],['郭冠廷','直播執行',1],...sampleMembers]
 const name=p=>people[p]?.[0]||'待辦區',face=p=>'<span class="face" style="'+theme([2,6,3,0,1,6,4,2][p%8])+'">'+esc(name(p)[0])+'</span>'
 const pad=h=>String(h).padStart(2,'0'),at=h=>pad(h)+':00',when=(a,b)=>at(a)+'–'+at(b)
 const dt=d=>new Date(2026,11,14+d),md=d=>(dt(d).getMonth()+1)+'/'+dt(d).getDate(),week=d=>'週'+'日一二三四五六'[dt(d).getDay()]
@@ -43,37 +43,41 @@ sample.forEach((row,p)=>row.forEach((title,j)=>{if(!title)return;const day=d+(j<
 add(-1,d,9,12,'店員訪談拍攝',1)
 add(-1,d,9,11,'退換貨流程圖',3)
 add(-1,d,9,14,'品牌年度回顧影片',2)
+list.push(...monthSamples({people,list},d,()=>counter++))
 topics=seedTopics().map(t=>({...t,sample:true}))
 }
 const byId=id=>list.find(t=>t.id===id)
-function say(s,undoable=false){clearTimeout(timer);$('toast').classList.remove('above-drop');$('toast').innerHTML=esc(s)+(undoable?btn('復原','undo()'):'');$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,4300)}
-function closeBox(){if(dlg.open)dlg.close();dlg.innerHTML='';editing('')}
-let draftChanged=false
-dlg.addEventListener('input',()=>{draftChanged=true})
-dlg.addEventListener('click',e=>{if(e.target.closest('.swatch'))draftChanged=true})
+function expireToast(){
+ clearTimeout(timer)
+ timer=setTimeout(()=>$('toast').hidden=true,4300)
+}
+function say(s,undoable=false){
+ const toast=$('toast')
+ floatingPanels.reset(toast)
+ toast.classList.remove('above-drop')
+ toast.innerHTML=esc(s)+(undoable?btn('復原','undo()'):'')
+ toast.hidden=false
+ expireToast()
+}
+function closeBox(){
+ if($('member-editor').open)$('member-editor').close()
+ if(dlg.open)dlg.close()
+ editing('')
+}
+dlg.addEventListener('close',()=>{
+ const pad=dlg.firstElementChild
+ setTimeout(()=>{if(!dlg.open&&dlg.firstElementChild===pad)pad?.remove()},180)
+})
 function dismissDialog(modal){
- if(modal!==dlg){modal.close();return}
- if(!draftChanged){closeBox();return}
- // A backdrop misclick is reversible while the draft and shared version are unchanged.
- const pad=dlg.firstElementChild,prior=working,version=rev,top=dlg.scrollTop
- const field=dlg.querySelector('input:focus,textarea:focus,select:focus')
- dlg.close();editing('')
- say('內容尚未儲存')
- const resume=document.createElement('button')
- resume.type='button';resume.textContent='繼續編輯'
- resume.onclick=()=>{
-  if(dlg.firstElementChild!==pad||version!==rev||waiting>rev){say('看板已更新，請重新開啟以查看最新內容。');return}
-  $('toast').hidden=true
-  dlg.showModal();dlg.scrollTop=top;field?.focus({preventScroll:true});editing(prior)
- }
- $('toast').append(resume)
+ if(modal===dlg||modal===$('member-editor'))drafts.capture(modal)
+ modal.close()
 }
 // Both ends must be on the backdrop. Wait for click so it cannot hit the board underneath.
 for(const modal of document.querySelectorAll('dialog')){
  let startedOutside=false
  const outside=e=>{
   const r=modal.getBoundingClientRect()
-  return e.target===modal&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom)
+  return e.target===modal&&Math.min(e.clientX-r.left,r.right-e.clientX,e.clientY-r.top,r.bottom-e.clientY)<-7
  }
  modal.addEventListener('pointerdown',e=>{startedOutside=e.button===0&&outside(e)})
  modal.addEventListener('pointercancel',()=>{startedOutside=false})
@@ -86,8 +90,8 @@ for(const modal of document.querySelectorAll('dialog')){
  })
 }
 function pop(title,body,wide=false){
+ drafts.reset()
  $('toast').hidden=true
- draftChanged=false
  dlg.className=wide?'reader':''
  dlg.innerHTML='<div class="pad"><div class="pair"><h2>'+title+'</h2>'+tool('x','closeBox()','關閉')+'</div>'+body+'</div>'
  if(!dlg.open)dlg.showModal()
@@ -97,5 +101,11 @@ function go(s){section=s;paint();scrollTo(0,0)}
 function change(d1,s){d=d1;span=s;paint()}
 function header(){
  $('head').innerHTML='<div class="brand"><img src="portrait.png?v=3" width="44" height="44" alt="">GenShit-Impact</div><div class="line"></div><nav>'+btn(ic('calendar')+'團隊排程','go(0)',section===0?'on':'')+btn(ic('spark')+'火花與熱點','go(1)',section?'on':'')+'</nav><div class="grow"></div>'+'<div id="presence" class="row"></div><div class="tools"><div class="line"></div>'+btn(ic('undo')+'復原','undo()','undo-action','復原上一步').replace('<button ',before?'<button ':'<button disabled ')+btn(ic('bell')+'通知','notices()','notice-action '+(unread?'bell':''),'通知與更新')+'</div>'+btn(face(me)+'<span>'+esc(name(me))+' ▾</span>','members()','flat namecard','切換身分或管理成員')
+ if(document.body.classList.contains('test-board')){
+  const brand=$('head').querySelector('.brand')
+  brand.lastChild.textContent='Codex 測試'
+  brand.style.color='#994000'
+ }
  presenceUI()
 }
+

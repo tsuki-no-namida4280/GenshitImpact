@@ -8,11 +8,47 @@
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="ideas.css">
 <link rel="stylesheet" href="finder.css">
+<link rel="stylesheet" href="drafts.css">
+<link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="floating.css">
 </head>
 <body>
 <header id="head"></header>
 <main id="app"><p style="padding:30px">正在開啟團隊排程…</p></main>
+<aside id="drafts" aria-label="尚未儲存的草稿" aria-live="polite"></aside>
 <dialog id="dlg"></dialog>
+<dialog id="member-editor" aria-labelledby="member-heading">
+  <form class="pad">
+    <div class="pair">
+      <h2 id="member-heading"></h2>
+      <button type="button" class="flat sq" aria-label="關閉" onclick="this.closest('dialog').close()">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg>
+      </button>
+    </div>
+    <label>姓名<input id="member" maxlength="18" required autofocus></label>
+    <label>職稱（選填）<input id="role" maxlength="24"></label>
+    <div class="row under">
+      <button type="button" onclick="this.closest('dialog').close()">取消</button>
+      <button type="submit" class="primary">儲存</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="work-confirm" aria-labelledby="work-confirm-title" aria-describedby="work-confirm-detail">
+  <div class="pad">
+    <div class="pair">
+      <h2 id="work-confirm-title">要儲存修改嗎？</h2>
+      <button type="button" class="flat sq" aria-label="關閉" onclick="this.closest('dialog').close()">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg>
+      </button>
+    </div>
+    <p id="work-confirm-detail"></p>
+    <div class="row under">
+      <button type="button" autofocus onclick="this.closest('dialog').close()">取消</button>
+      <button type="button" id="work-discard"></button>
+      <button type="button" id="work-save" class="primary"></button>
+    </div>
+  </div>
+</dialog>
 <dialog id="finder" aria-label="搜尋工作">
   <div class="find-input">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg>
@@ -48,10 +84,13 @@
   <div id="find-results" aria-label="搜尋結果" role="region"></div>
 </dialog>
 <div id="toast" class="toast" hidden role="status"></div>
+<script src="team.js"></script>
 <script src="app.js"></script>
 <script src="board.js"></script>
 <script src="ideas.js"></script>
 <script src="finder.js"></script>
 <script src="notices.js"></script>
+<script src="floating.js"></script>
+<script src="drafts.js"></script>
 <script src="sync.js"></script>
 </body></html>

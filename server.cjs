@@ -6,6 +6,7 @@ const path = require('node:path')
 const { createHash } = require('node:crypto')
 const { DatabaseSync } = require('node:sqlite')
 
+const { teamLimit } = require('./public/team.js')
 const MB = 1024 * 1024
 const PUBLIC_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -66,7 +67,7 @@ const text = (x, max) => typeof x === 'string' && x.length <= max
 const label = (x, max) => text(x, max) && x.trim().length > 0
 
 function checkClient(client, actor) {
-  requireInput(label(client, 160) && integer(actor, 0, 9), '請確認成員身分。')
+  requireInput(label(client, 160) && integer(actor, 0, teamLimit - 1), '請確認成員身分。')
 }
 
 function checkItems(items) {
@@ -83,7 +84,7 @@ function checkItems(items) {
 function checkState({ rev, data, actor, client, message }) {
   checkClient(client, actor)
   requireInput(integer(rev, 0, Number.MAX_SAFE_INTEGER) && text(message, 2048), '請提供版本與異動說明。')
-  requireInput(isObject(data) && Array.isArray(data.people) && integer(data.people.length, 1, 10), '請提供 1 到 10 位成員。')
+  requireInput(isObject(data) && Array.isArray(data.people) && integer(data.people.length, 1, teamLimit), `請提供 1 到 ${teamLimit} 位成員。`)
   requireInput(actor < data.people.length, '找不到目前成員。')
   for (const person of data.people) {
     requireInput(Array.isArray(person) && label(person[0], 100) && text(person[1], 120)
@@ -274,6 +275,7 @@ function serveFile(req, res, folder, file) {
 }
 
 function createStudioFlow({
+  instance = '', testing = false,
   dataDir = process.env.DATA_DIR || path.join(__dirname, 'data'),
   publicDir = path.join(__dirname, 'public')
 } = {}) {
@@ -298,7 +300,11 @@ function createStudioFlow({
     try { pathname = decodeURIComponent(url.pathname) }
     catch { requireInput(false, '網址格式不正確。') }
     if (req.method === 'GET' || req.method === 'HEAD') {
-      if (pathname === '/api/state') return json(res, 200, board.read())
+      if (pathname === '/api/instance' && instance) return res.end(instance)
+      if (pathname === '/api/state') {
+        if (testing) res.setHeader('X-StudioFlow-Board', 'test')
+        return json(res, 200, board.read())
+      }
       if (pathname === '/api/live' && req.method === 'GET') return live.connect(res, url.searchParams, board.read().rev)
       if (/^\/api\/files\/[a-f0-9]{64}\.(?:png|jpg|gif|webp|avif|webm|mp4|mov)$/.test(pathname)) {
         return serveFile(req, res, uploads, path.basename(pathname))

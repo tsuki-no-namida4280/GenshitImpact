@@ -26,6 +26,7 @@
 #find-members{max-width:206px;overflow:hidden}
 .find-options{background:#f8faff;border-block:1px solid var(--line);padding:12px 20px}
 #find-users,#find-presets{flex-wrap:wrap}
+#find-users{max-height:min(26vh,190px);overflow:auto;overscroll-behavior:contain;align-content:flex-start}
 .find-options button{height:33px;padding:0 9px}
 #find-users .face,#finder .find-who .face{font-size:12px;width:24px;height:24px}
 #find-period .row{margin-top:10px;color:#687387}

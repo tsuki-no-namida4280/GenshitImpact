@@ -7,5 +7,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-node scripts\run.cjs stop
+node scripts\run.cjs stop --personal
 if errorlevel 1 pause

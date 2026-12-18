@@ -198,3 +198,18 @@ test('拒絕資料不完整的點子，不覆蓋原有內容', async t => {
   assert.equal((await post(payload)).status, 400)
   assert.equal((await state()).rev, 0)
 })
+
+test('第 25 與第 30 位成員可更新工作及在線狀態，拒絕超額名單', async t => {
+  const api = await tempServer(t)
+  const req = change()
+  for (const count of [25,30]) {
+    req.data.people = Array.from({length:count},(_,i)=>['測試成員'+i,'企劃',0])
+    req.actor = req.data.list[0].p = count-1
+    assert.equal((await api.post(req)).status,200)
+    req.rev++
+    assert.equal((await api.post({actor:req.actor,client:req.client,editing:'編輯工作'},'/api/presence')).status,200)
+  }
+  req.data.people.push(['超額','企劃',1])
+  assert.equal((await api.post(req)).status,400)
+  assert.equal((await api.state()).data.people.length,30)
+})

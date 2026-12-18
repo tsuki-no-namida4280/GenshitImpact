@@ -1,0 +1,47 @@
+/* The six dots mark a grip. Controls keep their normal pointer targets. */
+dialog:is(#dlg,#work-confirm,#member-editor,#finder){
+ border:3px solid #aebed7;position:fixed;
+}
+dialog .pad>.pair:has(h2),#finder .find-input,.toast,#drafts .draft-copy{
+ cursor:grab;user-select:none;touch-action:none
+}
+dialog .pad>.pair:has(h2){
+ background:#f3f6fc;border:1px solid #dce5f4;border-radius:10px;
+ margin:-8px -10px 0;padding:6px 9px;gap:9px;
+}
+dialog .pad>.pair h2{flex:1;min-width:0}
+dialog .pad>.pair:has(h2)::before,.find-input::before,.toast::before,#drafts .draft-grip::before{
+ content:"";width:12px;height:18px;flex:none;
+ background:radial-gradient(circle,currentColor 1.55px,transparent 1.8px) 0 0/6px 6px;color:#748cae
+}
+#dlg.reader:has(.notices) .pad>.pair{margin:0 -10px;padding:9px;background:#f3f6fc}
+#finder .find-input{background:#f3f6fc}
+#finder #find-text{background:transparent}
+#drafts .draft-card{border-width:3px}
+#drafts .draft-copy{position:relative;padding-left:21px}
+#drafts .draft-grip{
+ position:absolute;display:grid;place-items:center;left:-14px;top:50%;transform:translateY(-50%);
+ width:38px;height:46px;border-radius:10px;cursor:grab;touch-action:none
+}
+#drafts .draft-grip:hover{background:#2563eb10}
+#drafts .draft-grip:hover::before{color:#245bdb}
+#drafts .draft-copy:active{cursor:grabbing}
+dialog:is(#dlg,#work-confirm,#member-editor,#finder){cursor:grab}
+dialog .pad,#finder>:not(.find-input){cursor:auto}
+dialog input,dialog textarea{cursor:text}
+dialog select{cursor:pointer}
+dialog[data-moving]::backdrop{cursor:grabbing}
+body:has(dialog[data-moved][open]) #dlg[open]::backdrop{background:#19253c10}
+.toast{border:2px solid #8396b5;gap:12px}
+.toast::before{color:#c3d5f5}
+dialog:is(#dlg,#work-confirm,#member-editor,#finder):has(.pad>.pair:hover h2,.find-input:hover),
+dialog:is(#dlg,#work-confirm,#member-editor,#finder)[data-moving]{border-color:#5688d6}
+dialog .pad>.pair:has(h2):hover,#finder .find-input:hover{background-color:#eaf1fd}
+dialog[data-moved]::backdrop,#finder[data-moved]::backdrop{background:#19253c10}
+dialog[data-moving]::backdrop,#finder[data-moving]::backdrop{background:transparent}
+[data-moving],[data-moving] *{cursor:grabbing!important;user-select:none}
+#drafts .draft-card[data-moving],.toast[data-moving]{box-shadow:0 9px 22px #12285630}
+#dlg:has(.members) .pad{max-height:calc(91dvh - 6px)}
+@media(prefers-reduced-motion:no-preference){
+ dialog .pad>.pair:has(h2),#finder .find-input{transition:background-color .15s}
+}

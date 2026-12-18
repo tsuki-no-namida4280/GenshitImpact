@@ -1,6 +1,7 @@
 'use strict'
 
 function noticesOpen(){return dlg.open&&!!dlg.querySelector('.notices')}
+const noticeActor=e=>e.client==='local-sample-expansion'?'範例資料匯入':name(e.actor)
 
 // The observer keeps their current date, filters and scroll position, even for an off-screen change.
 function showChanges(changes,notify=true){
@@ -24,7 +25,7 @@ function showChanges(changes,notify=true){
    const where=t.p<0?'待辦':name(t.p)+' · '+md(t.d)+' '+when(t.a,t.b)
    say(name(event.actor)+' '+verb+'「'+t.title+'」 · '+where)
    $('toast').insertAdjacentHTML('beforeend',btn(t.p<0?'查看待辦':'查看工作','jumpToWork('+t.id+')'))
-  }else say(name(latest.actor)+' · '+latest.message.split('\n')[0])
+  }else say(noticeActor(latest)+' · '+latest.message.split('\n')[0])
  }
  for(const {task} of affected)revealWork(task.id,{passive:true})
 }
@@ -90,7 +91,8 @@ function renderNotices(live=false){
   const refs=links.get(e.rev)
   const stamp=new Date(e.at).toLocaleString('zh-TW',{hour12:false})
   const text=noticeText(e,refs)
-  return '<article data-rev="'+e.rev+'"><div class="row">'+face(e.actor)+'<b>'+esc(name(e.actor))+
+  const avatar=e.client==='local-sample-expansion'?ic('calendar'):face(e.actor)
+  return '<article data-rev="'+e.rev+'"><div class="row">'+avatar+'<b>'+esc(noticeActor(e))+
    '</b><small>'+stamp+'</small></div><p>'+esc(text)+'</p>'+
    refs.map(ref=>noticeLink(ref,records)).join('')+'</article>'
  }).join('')||'<p class="muted">目前沒有異動</p>'

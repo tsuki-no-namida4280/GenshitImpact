@@ -1,0 +1,38 @@
+@media (prefers-reduced-motion: no-preference) {
+  dialog {
+    position: fixed;
+    opacity: 0;
+    transform: translateY(9px) scale(.968);
+    transition: opacity 120ms ease-in, transform 140ms cubic-bezier(.4,0,.8,.45),
+                display 140ms allow-discrete, overlay 140ms allow-discrete;
+  }
+  dialog[open] {
+    opacity: 1;
+    transform: none;
+    transition: opacity 150ms ease-out, transform 285ms cubic-bezier(.2,.86,.22,1.1);
+  }
+  dialog::backdrop {
+    opacity: 0;
+    transition: opacity 140ms ease-out, display 140ms allow-discrete, overlay 140ms allow-discrete;
+  }
+  dialog[open]::backdrop { opacity: 1 }
+  dialog:not([open]), dialog:not([open])::backdrop { pointer-events: none; interactivity: inert }
+
+  @starting-style {
+    dialog[open] { opacity: 0; transform: translateY(16px) scale(.945) }
+    dialog[open]::backdrop { opacity: 0 }
+  }
+
+  body:has(:is(#member-editor,#work-confirm)[open]) #dlg[open] {
+    transform: translateY(-6px) scale(.968);
+    transition: transform 230ms cubic-bezier(.22,.78,.28,1);
+  }
+
+  dialog button:not(.find-result) {
+    transition: scale 185ms cubic-bezier(.2,.85,.25,1.22), background-color 120ms, box-shadow 120ms;
+  }
+  dialog button:not(.find-result):enabled:active {
+    scale: .965;
+    transition-duration: 65ms;
+  }
+}

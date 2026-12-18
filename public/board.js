@@ -60,6 +60,8 @@ function switcher(index){
   labels.map((title,i)=>'<button type="button" aria-pressed="'+(i===index)+'" onclick="chooseView('+i+')">'+title+'</button>').join('')+'</div>'
 }
 function board(landedId){
+ clearAim()
+ if(pointerPosition)requestAnimationFrame(refreshAim)
  const i=ranges.indexOf(span)
  const tab='<div class="period">'+periodControls(i)+'</div>'+switcher(i)
  const tower='<div class="toolbar"><div class="row datebar">'+tab+'</div><div class="row teamopts">'+btn(ic('search')+'搜尋工作<kbd aria-hidden="true">Ctrl K</kbd>','workFinder.open()','find-launch','搜尋工作')+btn(ic('user')+(mine?'看全隊':'只看我的'),'mine=!mine;paint()',mine?'soft':'')+btn(ic('bolt')+'插入急件','editor(0,me,smartStart(),true)','danger')+btn(ic('plus')+'新增工作','editor()','primary')+'</div></div>'
@@ -236,6 +238,7 @@ function settleView(m,index){
   m.pages[index].dataset.view=d+'/'+span
   m.bar.classList.remove('scrubbing')
   viewMotion=null
+  refreshAim()
   syncLater()
  }
  frame(start)
@@ -286,9 +289,9 @@ function paint(){
 }
 let form
 function smartStart(){return d===localDay()&&clockHour()>=8&&clockHour()<22?Math.min(20,clockHour()):14}
-function editor(id=0,p=me,a=smartStart(),rush=false,day=d,seed='',fromPending=null){
- const t=fromPending||(id?byId(id):null)
- editing(t?'工作 · '+t.id:(rush?'插入急件':'新增工作'))
+function editor(id=0,p=me,a=smartStart(),rush=false,day=d,seed='',fromPending=null,draft=null){
+ const t=draft||fromPending||(id?byId(id):null)
+ editing(id?'工作 · '+id:(rush?'插入急件':'新增工作'))
  form=t?{...t}:{id:0,p,d:day,a,b:Math.min(22,a+2),k:p>=0?people[p][2]:2,hot:rush,title:seed,note:'',done:false,source:''}
  const f=form,isPending=f.p<0
  const opt=(v,c,l)=>'<option value="'+v+'" '+(v===c?'selected':'')+'>'+l+'</option>'
@@ -297,9 +300,11 @@ function editor(id=0,p=me,a=smartStart(),rush=false,day=d,seed='',fromPending=nu
  (isPending?'<div class="row"><label for="duration">工作長度</label><select id="duration" style="width:134px">'+seq(14,1).map(n=>opt(n,f.b-f.a,n+' 小時')).join('')+'</select></div>':
  '<div><div class="pair" style="margin-bottom:7px"><input type="date" id="taskday" aria-label="工作日期" value="'+dateValue(f.d)+'" style="width:155px;padding:4px"><span id="len" class="hint"></span></div><div class="formgrid"><select id="person" aria-label="成員">'+people.map((x,i)=>x[3]&&i!==f.p&&i!==me?'':opt(i,f.p,esc(x[0]))).join('')+'</select><select id="start" aria-label="開始">'+tm(f.a,8,21)+'</select><select id="end" aria-label="結束">'+tm(f.b,9,22)+'</select></div></div>')+
  '<textarea id="note" rows="2" aria-label="補充" placeholder="補充說明或連結（選填）">'+esc(f.note)+'</textarea><div class="swatches" id="sw"></div><div id="impact" class="inform" hidden></div>'
- const actions=id&&!isPending?'<div class="optionrow">'+btn(ic('tray')+'移到待辦','sendQueue('+id+')','flat')+btn(ic('next')+'隔日續做','toNext('+id+')','flat')+(!f.hot&&!f.done?btn(ic('bolt')+'插入急件','editor(0,'+f.p+','+(f.d===localDay()&&f.a<=clockHour()&&f.b>clockHour()?clockHour():f.a)+',true,'+f.d+')','flat alertbtn'):'')+'</div>':''
+ const transfer=id&&!isPending&&!fromPending?btn(ic('tray')+'移到待辦','confirmWorkAction(sendQueue)','flat')+btn(ic('next')+'隔日續做','confirmWorkAction(toNext)','flat'):''
+ const interrupt=id&&!isPending&&!f.hot&&!f.done?btn(ic('bolt')+'插入急件','editor(0,'+f.p+','+(f.d===localDay()&&f.a<=clockHour()&&f.b>clockHour()?clockHour():f.a)+',true,'+f.d+')','flat alertbtn'):''
+ const actions=transfer||interrupt?'<div class="optionrow">'+transfer+interrupt+'</div>':''
  const bottom='<div class="row under">'+(id&&!isPending?btn(ic('check')+(f.done?'取消完成':'標為完成'),'submitWork(true)','flat blue')+'<div class="grow"></div>':'')+btn('取消','closeBox()')+btn(rush?'確認插入':id?'儲存':isPending?'加入待辦':'新增工作','submitWork()','primary')+'</div>'
- pop((rush?'<span class="alertbtn">'+ic('bolt')+' 插入急件</span>':isPending?'待辦工作':id?'編輯工作':'新增工作'),fields+actions+(id?'<div class="pair">'+btn('刪除','removeTask('+id+')','flat alertbtn small')+(f.idea?btn('原始點子','linkedIdea()','flat blue small'):'')+(isPending?btn('安排時間','assignPending()','flat blue small'):'')+'</div>':'')+bottom)
+ pop((rush?'<span class="alertbtn">'+ic('bolt')+' 插入急件</span>':isPending?'待辦工作':id?'編輯工作':'新增工作'),fields+actions+(id?'<div class="pair">'+btn('刪除','removeTask('+id+')','delete-work small')+(f.idea?btn('原始點子','linkedIdea()','flat blue small'):'')+(isPending?btn('安排時間','assignPending()','flat blue small'):'')+'</div>':'')+bottom)
  color(f.k);form.rush=rush
  if(!isPending)for(let key of ['person','start','end','taskday'])$(key).onchange=preview
  preview();$('what').focus();if(rush)$('what').select()
@@ -322,15 +327,23 @@ function preview(){
  const candidates=hit.filter(t=>!t.done&&!t.hot)
  box.innerHTML=(candidates.length?'<b>被打斷的工作</b>'+candidates.map(t=>'<label class="row" style="margin:6px 0;align-items:start"><input style="width:16px;flex:none;margin:4px 0" type="checkbox" name="interrupted" value="'+t.id+'" checked><span>'+esc(t.title)+'<br>'+(t.a<f.a?when(t.a,f.a)+' 保留，':'')+'後段 '+(t.b-Math.max(f.a,t.a))+' 小時移到待辦</span></label>').join('')+'<small>取消勾選可保留原工作，並排顯示。</small>':'')+(candidates.length<hit.length?'<p>已完成的區段及其他急件保留在原位。</p>':'')
 }
-function submitWork(toggle=false){
- if(form.p>=0&&!$('taskday').value){$('taskday').focus();return}
+function workDraft(){
  const f={...form}
  delete f.rush
  f.title=$('what').value.trim();f.note=$('note').value.trim()
- if(f.idea&&list.some(t=>t.idea===f.idea&&t.id!==f.id)&&!f.id){say('這則點子已排入工作');return}
- if(!f.title){$('what').placeholder='請先輸入工作內容';$('what').focus();return}
  if(f.p<0){f.a=8;f.b=f.a+(+$('duration').value)}
- if(f.a>=f.b){$('end').focus();return}
+ return f
+}
+function validWork(f){
+ if(f.p>=0&&!$('taskday').value){$('taskday').focus();return false}
+ if(!f.title){$('what').placeholder='請先輸入工作內容';$('what').focus();return false}
+ if(f.a>=f.b){$('end').focus();return false}
+ return true
+}
+function submitWork(toggle=false){
+ const f=workDraft()
+ if(!validWork(f))return
+ if(f.idea&&list.some(t=>t.idea===f.idea&&t.id!==f.id)&&!f.id){say('這則點子已排入工作');return}
  if(toggle)f.done=!f.done
  save()
  let n=0
@@ -350,11 +363,35 @@ function submitWork(toggle=false){
  if(f.p>=0){mine=mine&&f.p===me;d=f.d}
  finish(msg,{locate:f.id})
 }
-function sendQueue(id){
- const t=byId(id);save();delete t.sample;t.source=name(t.p)+' · 待續';t.p=-1;t.done=false;finish('已移到待辦，拖到任一成員的時段即可接手',{locate:id})
+function confirmWorkAction(action){
+ const draft=workDraft(),original=byId(draft.id)
+ const changed=!$('taskday').value||['title','note','d','p','a','b','k'].some(key=>draft[key]!==original[key])
+ if(!changed)return action(original.id)
+ const modal=$('work-confirm'),queue=action===sendQueue
+ modal.classList.remove('deleting')
+ $('work-discard').hidden=false
+ const label=queue?'移到待辦':'隔日續做'
+ $('work-confirm-title').textContent=label+'前，要儲存修改嗎？'
+ $('work-confirm-detail').textContent=queue
+  ?'儲存後，待辦卡會保留修改後的內容與工時。不儲存會沿用原本的資料。'
+  :'儲存後，原工作和續做時段都會套用修改。不儲存會沿用原本的資料。'
+ $('work-discard').textContent='不儲存，'+label
+ $('work-save').textContent='儲存並'+label
+ $('work-discard').onclick=()=>{modal.close();action(original.id)}
+ $('work-save').onclick=()=>{
+  modal.close()
+  if(validWork(draft))action(original.id,draft)
+ }
+ modal.showModal()
 }
-function toNext(id){
+function sendQueue(id,draft){
  const t=byId(id);save()
+ if(draft)Object.assign(t,draft)
+ delete t.sample;t.source=name(t.p)+' · 待續';t.p=-1;t.done=false;finish('已移到待辦，拖到任一成員的時段即可接手',{locate:id})
+}
+function toNext(id,draft){
+ const t=byId(id);save()
+ if(draft){Object.assign(t,draft);delete t.sample;mine=mine&&t.p===me}
  d=nextDay(t.d);list.push({...t,id:uid(),d,done:false,source:'',sample:false,continuationOf:t.id});span=1
  finish('已保留原時段，另排到 '+md(d)+' '+week(d)+'，可拖曳調整時段或換人',{locate:list.at(-1).id})
 }
@@ -399,7 +436,7 @@ function dropHint(g,x,y,label,cell){
  badge.style.left=left+'px'
  badge.style.top=(bottom+badge.offsetHeight<innerHeight?bottom:Math.max(4,above))+'px'
 }
-// Reveal a clipped row first. A sustained hold advances one row at a time.
+// Align only the first row so a short drag can land on a partly hidden member.
 function nextEdgeStop(s,dir,top,bottom){
  const rows=[...s.querySelectorAll('.tracks>.r')]
  if(dir<0)rows.reverse()
@@ -422,15 +459,28 @@ function followEdge(g,time){
   if(y<top+zone&&s.scrollTop>0)speed=-Math.min(1,(top+zone-y)/zone)
   if(y>bottom-zone&&s.scrollTop+s.clientHeight<s.scrollHeight)speed=Math.min(1,(y-bottom+zone)/zone)
  }
- if(!speed||Math.sign(speed)!==g.direction){
-  g.direction=Math.sign(speed);g.resume=time+135;g.stop=null
- }else if(time>=g.resume){
-  if(g.stop==null)g.stop=nextEdgeStop(s,g.direction,top,bottom)
-  const distance=Math.max(1,Math.round((115+Math.abs(speed)*235)*Math.min(34,time-g.last)/1000))
-  const prev=s.scrollTop
-  s.scrollTop+=g.direction*Math.min(distance,Math.abs(g.stop-prev))
-  if(Math.abs(s.scrollTop-g.stop)<1||s.scrollTop===prev){
-   g.stop=null;g.resume=time+560
+ const dir=Math.sign(speed),depth=Math.abs(speed)
+ const edge=g.edge
+ if(!dir)g.edge=null
+ else if(dir!==edge?.dir){
+  g.edge={dir,resume:time+135,align:true}
+ }else if(time>=edge.resume){
+  const dt=Math.min(34,time-g.last)/1000
+  if(edge.align){
+   edge.stop??=nextEdgeStop(s,dir,top,bottom)
+   const prev=s.scrollTop
+   const step=Math.max(1,Math.round((115+depth*235)*dt))
+   s.scrollTop+=dir*Math.min(step,Math.abs(edge.stop-prev))
+   if(Math.abs(s.scrollTop-edge.stop)<1||s.scrollTop===prev){
+    edge.align=false
+    edge.resume=time+300
+   }
+  }else{
+   // Ease into continuous scrolling. Pull inward for fine control, even after a long hold.
+   const t=Math.min(1,(time-edge.resume)/1400)
+   const ramp=t*t*(3-2*t)
+   const pixelsPerSecond=115+depth*(135+750*ramp)
+   s.scrollTop+=dir*pixelsPerSecond*dt
   }
  }
  g.last=time
@@ -513,18 +563,96 @@ document.addEventListener('pointerup',e=>{
 window.addEventListener('blur',cancelDrag);window.addEventListener('pointercancel',cancelDrag)
 app.addEventListener('lostpointercapture',e=>{if(drag?.pointer===e.pointerId)cancelDrag()})
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cancelDrag()})
+function hourAt(track,x){
+ const rect=track.getBoundingClientRect()
+ return Math.max(8,Math.min(21,Math.floor(8+(x-rect.left)*14/rect.width)))
+}
+let aim=null,pointerPosition=null
+function refreshAim(){
+ if(!pointerPosition)return
+ const {x,y}=pointerPosition
+ aimAt(document.elementFromPoint(x,y),x)
+}
+function leaveSchedule(){
+ pointerPosition=null
+ clearAim()
+}
+function clearAim(){
+ if(!aim)return
+ aim.row.classList.remove('aim-row')
+ aim.label.classList.remove('aim-time')
+ aim.cell.classList.remove('aim-cell')
+ aim.sheet.style.removeProperty('--aim-left')
+ aim.sheet.classList.remove('aim-day')
+ aim.preview?.remove()
+ aim=null
+}
+function aimAt(target,x){
+ const cell=target?.closest('.track,.wc')
+ if(!cell||drag||viewMotion||section||dlg.open||$('finder').open)return clearAim()
+ const daily=cell.classList.contains('track')
+ const index=daily?hourAt(cell,x)-8:[...cell.parentNode.children].indexOf(cell)
+ const blank=!target.closest('.tile')
+ if(aim?.cell===cell&&aim.index===index&&aim.blank===blank)return
+ clearAim()
+ const row=cell.closest('.r'),sheet=row.closest('.sheet')
+ const label=sheet.querySelectorAll(daily?'.hour':'.wd')[index]
+ row.classList.add('aim-row')
+ label.classList.add('aim-time')
+ aim={row,sheet,cell,label,index,blank}
+ if(!daily){
+  if(blank)cell.classList.add('aim-cell')
+  return
+ }
+ sheet.classList.add('aim-day')
+ sheet.style.setProperty('--aim-left',index*100/14+'%')
+ if(!blank)return
+ const preview=document.createElement('span')
+ preview.className='slot-preview'
+ preview.setAttribute('aria-hidden','true')
+ preview.innerHTML=ic('plus')+'<b>'+at(index+8)+'</b>'
+ cell.append(preview)
+ aim.preview=preview
+}
+app.addEventListener('pointermove',e=>{
+ if(e.pointerType==='touch'||e.buttons)return leaveSchedule()
+ pointerPosition={x:e.clientX,y:e.clientY}
+ aimAt(e.target,e.clientX)
+})
+app.addEventListener('pointerleave',leaveSchedule)
+app.addEventListener('pointerdown',leaveSchedule,true)
+window.addEventListener('blur',leaveSchedule)
+window.addEventListener('resize',refreshAim)
+document.addEventListener('scroll',refreshAim,true)
 app.addEventListener('click',e=>{
  if(skip||section||e.target.closest('button'))return
  const r=e.target.closest('[data-row]');if(!r)return
- const q=r.getBoundingClientRect()
  if(span!==1){change(+r.dataset.day,1);return}
- editor(0,+r.dataset.row,Math.min(21,Math.floor(8+(e.clientX-q.left)*14/q.width)))
+ editor(0,+r.dataset.row,hourAt(r,e.clientX))
 })
 
 function removeTask(id){
- const t=byId(id)
- if(!t||!confirm('刪除「'+t.title+'」？'))return
- save();list=list.filter(x=>x.id!==id);finish('刪除了「'+t.title+'」')
+ const t=byId(id),modal=$('work-confirm')
+ if(!t||busy)return
+ modal.classList.add('deleting')
+ $('work-confirm-title').textContent=t.p<0?'刪除這筆待辦？':'刪除這個時段？'
+ const where=t.p<0?'待辦 · '+(t.b-t.a)+' 小時':name(t.p)+' · '+md(t.d)+' '+when(t.a,t.b)
+ const title=document.createElement('strong')
+ title.textContent=t.title
+ const detail=document.createElement('span')
+ detail.textContent=where
+ $('work-confirm-detail').replaceChildren(title,detail,'刪除後可用「復原上一步」取回已儲存的內容。')
+ $('work-discard').hidden=true
+ $('work-discard').onclick=null
+ $('work-save').textContent='確認刪除'
+ $('work-save').onclick=()=>{
+  if(busy||!modal.open)return
+  modal.close()
+  save()
+  list=list.filter(x=>x.id!==id)
+  finish('刪除了「'+t.title+'」')
+ }
+ modal.showModal()
 }
 function assignPending(){
  const x={...form,title:$('what').value,note:$('note').value}

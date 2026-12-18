@@ -215,5 +215,5 @@
     }finally{busy=false}
   }
   document.addEventListener('click',interact)
-  Object.assign(window,{seedTopics,wall,showIdea})
+  Object.assign(window,{seedTopics,wall,showIdea,composeIdea:compose})
 })()

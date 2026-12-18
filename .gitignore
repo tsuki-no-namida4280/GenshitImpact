@@ -1,0 +1,17 @@
+data/
+node_modules/
+*.log
+data-test/
+*.sqlite
+*.sqlite-*
+*.db
+.env
+.env.*
+!.env.example
+backups/
+output/
+work/
+tmp/
+*.zip
+.DS_Store
+Thumbs.db

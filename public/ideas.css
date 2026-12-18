@@ -1,0 +1,28 @@
+.ideas .cover{aspect-ratio:600/210;background:#f2f4f9}
+.ideas .cover img,.ideas .cover video,.spark-read .cover img,.spark-read .cover video{display:block;width:100%;height:100%;object-fit:cover}
+.spark-read .cover img,.spark-read .cover video{object-fit:contain;max-height:290px;background:#f5f7fb}
+.ideas .idea .spark-open{display:block;height:auto;padding:0;white-space:normal;width:100%;border:0;font:inherit;text-align:left;line-height:1.45;overflow-wrap:anywhere;background:none;box-shadow:none}
+.ideas .idea .spark-open:hover{color:var(--blue)}
+.ideas .idea .body p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-height:3.2em}
+.ideas .body .row{white-space:nowrap}
+.ideas .filters select{width:auto;font-size:13px;padding:5px 10px}
+.ideas .filters{gap:7px}
+.ideas .ideaTop{gap:12px;flex-wrap:wrap}
+.ideas .idea .cover .badge{box-shadow:0 1px 6px #22375c0c}
+.ideas .idea .body .go{color:var(--blue)}
+.ideas .body .row .flat{gap:4px}
+.ideas .idea:hover .cover>svg{transform:scale(1.025)}
+.ideas .idea .cover>svg{transition:transform .27s ease}
+.spark-empty{grid-column:1/-1;text-align:center;padding:90px 10px;color:var(--mut)}
+.spark-empty .ico{width:42px;height:42px;margin-bottom:15px;color:var(--blue)}
+.reader .pad>.pair h2{overflow-wrap:anywhere}
+.spark-read{display:grid;gap:13px;min-width:0}
+.spark-read p,.spark-read .comments span{white-space:pre-wrap;overflow-wrap:anywhere}
+.spark-read .comments{max-height:220px;overflow:auto}
+.spark-read .comments:empty,#spark-error:empty{display:none}
+.spark-read .spark-actions{display:flex;gap:10px;justify-content:flex-end;padding:10px 0 16px;border-bottom:1px solid var(--line)}
+.spark-read .liked{color:#cc4355}
+.spark-read .cover svg{width:100%;display:block}
+.spark-read .row{gap:7px}
+.spark-read .pair{flex-wrap:wrap}
+@media(max-width:750px){.ideas .gallery{grid-template-columns:1fr}.ideas .filters{flex-wrap:wrap}.ideas .filters button{padding:0 8px}.ideas .ideaTop h1{font-size:20px}.ideas .body .pair{flex-wrap:wrap}.ideas .ideaTop .search{flex:1}.ideas .ideaTop>.row{width:100%}}

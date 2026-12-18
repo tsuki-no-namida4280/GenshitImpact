@@ -1,6 +1,6 @@
 # GenShit-Impact user guide
 
-[國語（繁體中文）](../../專案說明書.md) · [简体中文](../../docs/zh-CN/GUIDE.md) · **English**
+[繁體中文](../../專案說明書.md) · [简体中文](../../docs/zh-CN/GUIDE.md) · **English**
 
 Desktop web app · V1.0.1 · 2026-12-18 · [Overview and setup](README.md) · [Changelog](CHANGELOG.md)
 

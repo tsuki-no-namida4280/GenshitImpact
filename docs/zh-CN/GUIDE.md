@@ -1,6 +1,6 @@
 # GenShit-Impact 项目说明书
 
-[國語（繁體中文）](../../專案說明書.md) · **简体中文** · [English](../../docs/en/GUIDE.md)
+[繁體中文](../../專案說明書.md) · **简体中文** · [English](../../docs/en/GUIDE.md)
 
 桌面端网站 · V1.0.1 · 2026-12-18　｜　[项目简介与启动方式](README.md)　[更新记录](CHANGELOG.md)
 

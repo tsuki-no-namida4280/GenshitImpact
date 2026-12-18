@@ -1,8 +1,12 @@
 # GenShit-Impact changelog
 
-[國語（繁體中文）](../../CHANGELOG.md) · [简体中文](../../docs/zh-CN/CHANGELOG.md) · **English**
+[繁體中文](../../CHANGELOG.md) · [简体中文](../../docs/zh-CN/CHANGELOG.md) · **English**
 
 [Overview and setup](README.md) · [Roadmap](GUIDE.md#roadmap)
+
+[V1.0.1](#v101) · [V0.1.8](#v018)
+
+<a id="v101"></a>
 
 ## V1.0.1 · 2026-12-18
 
@@ -68,6 +72,8 @@ V1.0.1 makes extensibility a project goal. Future features should preserve sched
 | Network access | Restrict sign-in and editing to designated local networks or a corporate VPN. |
 | Multiple teams | Separate department boards with selective schedule sharing for cross-team work. |
 | Scale | Evaluate member count, task count, historical data volume and concurrent users separately. |
+
+<a id="v018"></a>
 
 ## V0.1.8 · Previous feature set
 

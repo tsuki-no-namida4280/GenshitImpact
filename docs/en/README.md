@@ -1,10 +1,14 @@
 # GenShit-Impact
 
-[國語（繁體中文）](../../README.md) · [简体中文](../../docs/zh-CN/README.md) · **English**
-
-**V1.0.1** · [Changelog](CHANGELOG.md) · [User guide and roadmap](GUIDE.md)
+[繁體中文](../../README.md) · [简体中文](../../docs/zh-CN/README.md) · **English**
 
 GenShit-Impact is a desktop web app for small video production teams. Directors, camera operators, editors and designers share a schedule so they can see who’s available, find unfinished tasks and arrange handoffs when urgent work comes in. Originally designed for teams of 10 or fewer, a board now supports up to 30 members.
+
+## [Changelog](CHANGELOG.md)
+
+**V1.0.1 · 2026-12-18**　Try the separate test board, keep multiple drafts and move editors out of the way. Scrolling now speeds up as you drag tasks across rows.
+
+[User guide and roadmap](GUIDE.md)
 
 ## What you can do
 

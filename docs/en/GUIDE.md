@@ -2,7 +2,7 @@
 
 [繁體中文](../../專案說明書.md) · [简体中文](../../docs/zh-CN/GUIDE.md) · **English**
 
-Desktop web app · V1.0.1 · 2026-12-18 · [Overview and setup](README.md) · [Changelog](CHANGELOG.md)
+Desktop web app · V1.0.2 · 2026-12-18 · [Overview and setup](README.md) · [Changelog](CHANGELOG.md)
 
 ## What the board helps you do
 
@@ -14,11 +14,34 @@ Members can adjust each other’s schedules directly. Moving a task, changing it
 
 | Area | How it works |
 |---|---|
-| Day | Each member has one row with hourly slots from 08:00 to 22:00. Pale blue mornings turn light apricot at 12:00 and lavender at 18:00. Evenings stay empty unless someone schedules work there. |
-| Task blocks | Color indicates type. Red marks urgent tasks. Completed tasks fade and show a strikethrough. One line of notes appears below the title. Hover or open the task for more. Overlapping tasks occupy separate lines so both can stay scheduled. |
-| Backlog (待辦工作) | Holds unassigned and interrupted tasks. A “待續” (To resume) card keeps the previous assignee, unscheduled hours and notes. Anyone can drag it back onto the schedule. |
-| Week and two weeks | Compare daily workloads. Click a date to adjust start and end times in day view. “只看我的” (My tasks) changes only your view. |
+| Day | Each member has one row with hourly slots from 08:00 to 22:00. The background changes from pale blue to apricot at noon and lavender at 18:00. |
+| Task blocks | Color shows task type. Urgent tasks are red. Completed tasks fade and show a strikethrough. Hover or open a task for full notes. Overlapping tasks appear on separate lines. |
+| Backlog (待辦工作) | Click the arrow beside the count to expand. Interrupted tasks retain the previous assignee, remaining hours and notes. |
+| Week and two weeks | Read task names by week or compare hours over two weeks. In two-week view, select “顯示工作名稱” before dragging tasks. |
+| Month (月覽) | Each cell shows one person’s day. Hover over a date for team totals or click a cell for details. |
 | Ideas (火花與熱點) | Share ideas, assets or links. After comments and votes, send an idea to the backlog or schedule it directly. The task links back to the discussion. |
+
+## Find a time from month view
+
+1. Choose “月覽” and use the arrows to change months. A dot means no scheduled work. Darker blue means more hours. Orange indicates over eight hours. A lightning bolt marks urgent work and an exclamation mark flags overlapping tasks.
+2. Click a cell to review tasks and unscheduled hours under “當日” (Day). Two tasks from 09:00–12:00 and 10:00–13:00 occupy four hours. The board calculates each person’s hours separately before adding them to the team total.
+3. Open “本週” (Week) to compare days or “基本資料” (Profile) to check the member’s role and monthly hours. Drag the header to either edge to dock the panel or back toward the center to float it. Use “固定” (Pin) to keep the person and date in view.
+4. Click an unscheduled interval to create a task. For finer adjustments choose “單日” at the bottom of the panel, then “返回月覽” to go back. An empty slot only means no task is scheduled. Check shifts and leave with the person.
+
+To find someone directly, click the magnifying glass beside “內容組” and search by name or role. Press Enter to jump to the first match or click a result. Choosing someone else in “只看我的” shows the team without changing your identity.
+
+## Add work on the timeline
+
+Click an empty hour or drag across consecutive slots. Both the first and last slots count. To schedule 09:00–13:00, drag from the 09:00 slot through the 12:00–13:00 slot. Check the preview before releasing. Press Esc to cancel.
+
+Switch between “普通工作” (Regular) and “緊急工作” (Urgent) without losing the title, date, member, hours or notes. To interrupt a booking, right-click the desired hour in day view and choose “插入急件”. Check that the name on the confirmation button matches the preview.
+
+## Adjust your workspace
+
+- Open “顯示設定” to adjust row density, notes, roles and weekend columns in week and two-week views. Click “＋N 項” in week view to expand one person’s row.
+- Choose a full day, working hours, an automatic fit or a custom range. Working hours zooms in on 09:00–18:00. If an indicator flags work outside the range, scroll horizontally to see it.
+- Click “待辦工作” to show backlog cards or drag a task toward the backlog button. “專注模式” hides navigation and the backlog until you choose “離開專注” or reload.
+- Display settings, backlog visibility and the two-week layout are saved per browser and member identity. They do not sync across devices.
 
 ## Searching and locating tasks
 
@@ -31,18 +54,18 @@ Members can adjust each other’s schedules directly. Moving a task, changing it
 
 ## Notifications and highlights
 
-- After you create, drag, resize, move a task to the backlog, pick it up, continue it on the next workday or jump from search or notifications, a rainbow glow surrounds the target for about four seconds. The member name and date in week view also light up. Reduced motion keeps the glow still. The board scrolls only when needed. Inserting an urgent task highlights it first.
+- After you create, drag, resize, move a task to the backlog, pick it up, continue it on the next workday or jump from search or notifications, a rainbow glow surrounds the visible task card for about four seconds. The member name and date in week view also light up. Reduced motion keeps the glow still. The board scrolls only when needed. Inserting an urgent task highlights it first.
 - Other windows keep their date, filters and scroll position. Visible changes light up in place. Follow a live alert or notification to jump to a change. During edits or drags, the board preserves work in progress and syncs afterward.
 - New notifications track tasks by ID and follow them when they move. Deleted tasks have no jump link. Older text-only notices use the full description to find a unique match. Ambiguous notices remain plain text. Initialization and batches of more than 24 changes show only a summary.
 - Click outside a dialog to close it. Dragging from inside to outside, using the scrollbar or clicking empty space inside leaves it open. Persistent reminders reopen drafts from accidental clicks. If the original task changed or disappeared, you can create a new task from the draft.
 
 ## Urgent tasks, handoffs and continuation
 
-In V1.0.1 each regular task occupies one time slot. Linking multiple slots is on the [roadmap](#roadmap).
+In V1.0.2 each regular task occupies one time slot. Linking multiple slots is on the [roadmap](#roadmap).
 
 | Action | How to start | What happens |
 |---|---|---|
-| Insert an urgent task | “插入急件” at the top right defaults to you and the selected date. From an unfinished regular task, it uses that task’s assignee and date. Edit the title, date, member, start and end hours or notes. | A red block appears. Only overlaps for the same person on the same day count. Adjacent slots are unaffected. |
+| Insert an urgent task | Choose an assignee from the team toolbar. My tasks defaults to you. A member row, time slot or existing task supplies its member. Search by name or role, then check the name on the preview and confirmation button. | A red block appears. Only overlaps for the same person on the same day count. Adjacent slots are unaffected. |
 | Interrupt tasks | Review each box in the preview. All overlapping unfinished regular tasks start checked. Uncheck any you want to keep. Completed and urgent tasks cannot be selected. | Each checked task keeps the portion before the urgent task. Everything from that point onward goes to the backlog. Tasks that haven’t started move in full. The first portion stays uncompleted. Unchecked tasks run alongside the urgent task. |
 | Move to backlog manually | Choose “移到待辦” or drag the whole block to the backlog. | The entire slot moves and the completion mark clears. The card shows the previous assignee and “待續”. You cannot pick a split time. |
 | Pick up a backlog task | Drag the card onto a member’s row or choose “安排時間” (Schedule). | The title, saved notes and duration carry over. You can change the assignee. Overlaps appear side by side without moving other tasks. |
@@ -51,8 +74,8 @@ In V1.0.1 each regular task occupies one time slot. Linking multiple slots is on
 ### Three ways to schedule backlog items
 
 - In day view, drag the card and follow the whole-hour preview. The duration stays fixed within 08:00–22:00.
-- In week or two-week view, the destination cell sets the member and date. Backlog items start at 09:00 by default, or 08:00 for a full 14-hour task. Moving an already scheduled task between cells keeps its original hours.
-- “安排時間” defaults to the current identity and selected day. Change the person and time as needed. The shared backlog stays visible across dates until someone schedules the cards.
+- In week view or the two-week task card layout, the destination cell sets the member and date. Backlog items start at 09:00 by default, or 08:00 for a full 14-hour task. Scheduled tasks keep their original hours when moved between cells.
+- “安排時間” defaults to the current identity and selected day. Change the member and time as needed. The team shares the backlog. Expand it on any date to see remaining cards.
 
 ### Friday price correction and Monday video delivery
 
@@ -88,12 +111,12 @@ If nobody picks it up on Friday, drag the backlog card straight to Monday. There
 
 | Stage | Team goal | How to check |
 |---|---|---|
-| 01 · Awaiting acceptance | Read time slots and notes, drag tasks, switch views and search the team schedule. | Use A01–A09 to check dragging, search, notification jumps and dialog dismissal. |
-| 02 · In review | Hand off interrupted editing work and verify the original schedule and notes. | Walk through the example above and check B01–B04. |
-| 03 · Proposed | Detect and safely resolve conflicts when two people change shifts at once. | Try C01–C04 in two windows, then on two computers. |
-| 04 · Proposed | Trace a scheduled task back to its idea and discussion. | Use a real proposal for D01–D02. |
+| 01 · Awaiting acceptance | Read time slots and notes, drag tasks, switch views and search the team schedule. | Check dragging, search, notification jumps and dialog dismissal. |
+| 02 · In review | Hand off interrupted editing work and verify the original schedule and notes. | Follow the Friday handoff example above. |
+| 03 · Proposed | Detect and safely resolve conflicts when two people change shifts at once. | Try two browser windows, then two computers. |
+| 04 · Proposed | Trace a scheduled task back to its idea and discussion. | Convert an idea and follow the link back to the discussion. |
 
-Stages 02–04 focus on trying existing features and recording problems. Update the corresponding requirement with feedback before choosing fixes for each stage. Track automated test results separately from team usability feedback.
+For each trial, record the action, expected outcome and actual result. Keep team feedback separate from automated test results.
 
 ## Roadmap
 

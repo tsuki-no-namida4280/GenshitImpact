@@ -104,6 +104,12 @@ main{padding:0 var(--edge) 8px;max-width:2150px;margin:auto}
 .sheethead{background:#fafbfd;height:63px}
 .sheethead .names{background:#fafbfd;font-size:14px;gap:8px;color:#4d5664;font-weight:620}
 .sheethead .names small{font-size:13px;color:#707b8d;font-weight:400}
+.sheethead .row-launch{width:100%;gap:5px;padding:0 3px;font-size:14px;background:white;color:#294e99;border-color:#cbd7ee}
+.sheethead .row-launch:hover{background:#edf3ff;border-color:#729aec}
+.row-results{display:grid;gap:3px;max-height:48vh;overflow:auto}
+.row-results button{height:auto;min-height:44px;justify-content:flex-start;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.row-results button:hover,.row-results button:focus-visible{background:#edf3ff}
+.row-results small{margin-left:auto;color:var(--mut)}
 .topscale{position:relative;display:grid;grid-template-columns:4fr 6fr 4fr}
 .part{font-weight:620;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;padding-bottom:27px}
 .part svg{width:15px;height:15px}
@@ -197,6 +203,10 @@ main{padding:0 var(--edge) 8px;max-width:2150px;margin:auto}
 .resize.rg{right:0}
 .tile:hover .resize:after{content:"";position:absolute;top:27%;height:46%;left:3px;width:2px;border-radius:2px;background:var(--txt);opacity:.6}
 .overlap{font-size:11px;color:#ad640b;margin-left:auto}
+.names .row-actions{position:absolute;right:5px;width:32px;height:32px;padding:0;color:#245bdb;border-color:#b5c9ec;background:#f4f8ff;opacity:0}
+.names:hover .row-actions,.row-actions:focus-visible{opacity:1}
+.names:has(.row-actions):is(:hover,:focus-within) .overlap{visibility:hidden}
+@media(hover:none){.names .row-actions{opacity:1}}
 .tile.hold,.item.hold{opacity:.36}
 /* Keep the moving light outside the text, with a sharp inner edge on short lanes. */
 @property --halo-position{syntax:"<percentage>";inherits:true;initial-value:0%}
@@ -256,6 +266,15 @@ dialog .sq[aria-label="關閉"]:is(:hover,:focus-visible){border-color:var(--blu
 @media(max-width:410px){#work-confirm .under button{width:100%}}
 dialog .title{font-size:17px;font-weight:640;padding:10px 11px}
 dialog .formgrid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}
+dialog .formgrid.rush-time{grid-template-columns:1fr 1fr}
+.rush-owner{margin-bottom:8px}
+#owner-toggle{width:100%;height:auto;min-height:48px;background:#f5f8ff;border-color:#bccfed;gap:9px;text-align:left}
+#owner-toggle small{color:#516486;font-weight:500}
+#owner-toggle small,#owner-toggle strong{overflow:hidden;text-overflow:ellipsis}
+#owner-toggle span:last-child{margin-left:auto}
+#owner-list{margin-top:6px;border:1px solid #cbd7ee;border-radius:10px;padding:6px}
+#owner-list .row-results{max-height:min(26vh,200px);margin-top:4px}
+dialog:has(#owner-toggle) .under .primary{max-width:100%;height:auto;min-height:36px;white-space:normal;overflow-wrap:anywhere}
 dialog .formgrid select,dialog .formgrid input{padding:8px 5px;font-size:13px}
 .inform{border-radius:9px;padding:12px;background:#f1f6ff;color:#345584;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
 .inform.amber{background:#fff6e4;color:#845320}

@@ -4,7 +4,68 @@
 
 [Overview and setup](README.md) · [Roadmap](GUIDE.md#roadmap)
 
-[V1.0.1](#v101) · [V0.1.8](#v018)
+[V1.0.2](#v102) · [V1.0.1](#v101) · [V0.1.8](#v018)
+
+<a id="v102"></a>
+
+## V1.0.2 · 2026-12-18
+
+Start with the team’s month, open a member’s day and select the hours you need. When urgent work comes in, you can check whose tasks will change before you commit.
+
+### 1. Monthly workload heatmap
+
+- Each row represents a member and each column a day. Numbers show scheduled hours. Darker blues indicate more hours, and orange marks days over eight hours. A lightning bolt flags urgent work and an exclamation mark flags overlaps.
+- Hover over a date for the number of people scheduled, total hours and urgent tasks among the members in view. Hover over a cell to preview tasks or click it for details.
+
+### 2. Member lookup and details
+
+- Click the magnifying glass beside “內容組” to search by name or role, including people with no tasks that day. Selecting someone else from “只看我的” returns to the team view without changing your identity.
+- Click a name or avatar to see daily tasks, weekly hours and profile details. Drag the panel to either edge to dock it. Pin the person and date to compare schedules.
+- The “•••” menu on a member’s row lets you add a task, insert urgent work or open the day for that person.
+
+### 3. Select hours and use right-click shortcuts
+
+Drag left or right from an empty hour in day view. The preview shows start and end times, duration and any overlaps. Release to fill in the member and hours or press Esc to cancel.
+
+To insert urgent work partway through a 13:00–18:00 booking, right-click the 14:00 slot and choose “插入急件”. The new task starts at 14:00.
+
+### 4. Switch task types in the same editor
+
+Click an empty slot and switch between regular and urgent work without losing the title, assignee, date, hours or notes. Review the impact before confirming any changes.
+
+### 5. Choose the assignee and preview interruptions
+
+| Where you start | Who gets the urgent task |
+|---|---|
+| Team toolbar | Search by name or role and select a person before confirming |
+| My tasks toolbar | Your current identity |
+| Member row, time slot or existing task | The member associated with that selection |
+
+Changing the member or hours refreshes the list of tasks you can interrupt, the hours that will stay scheduled and the hours going to the backlog. The preview names the assignee even if nothing overlaps. The confirmation button and success message also show the name.
+
+### 6. Day, week and two-week views
+
+- **Day.** The member row and hour column highlight together as you move the pointer.
+- **Week.** When a day has more than two tasks, urgent work appears first. Click “＋N 項” to expand just that member’s row.
+- **Two weeks.** Numbers and bars show daily hours by default. Choose “顯示工作名稱” to see and drag task cards.
+
+### 7. Display preferences and focus mode
+
+Choose comfortable, standard or compact rows. Adjust the day timeline or hide notes, roles and weekend columns. The backlog starts collapsed and opens temporarily when you drag a task to its button.
+
+Each browser saves preferences separately for each member identity. Focus mode temporarily hides top navigation and the backlog. Reloading returns to the regular layout.
+
+### 8. Count overlapping hours once and return to your place
+
+For one person, tasks scheduled for 09:00–12:00 and 10:00–13:00 occupy four hours. These figures describe scheduled time only. They do not measure attendance.
+
+If you open a day from the member panel in month view, “返回月覽” takes you back to your previous scroll position.
+
+### 9. Assignee checks and safeguards against mistakes
+
+- The team toolbar previously selected you automatically. Confirmation now stays disabled until you choose someone. Drafts identify urgent tasks with no assignee yet.
+- On confirmation, the board checks that each selected task still exists, belongs to the same person and day, and overlaps the urgent task. It skips completed tasks, other urgent work and any entries that no longer qualify.
+- Jumping to a backlog item expands the backlog and exits focus mode if needed so the card is visible.
 
 <a id="v101"></a>
 

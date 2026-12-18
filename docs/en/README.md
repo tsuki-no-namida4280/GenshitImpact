@@ -6,14 +6,15 @@ GenShit-Impact is a desktop web app for small video production teams. Directors,
 
 ## [Changelog](CHANGELOG.md)
 
-**V1.0.1 · 2026-12-18**　Try the separate test board, keep multiple drafts and move editors out of the way. Scrolling now speeds up as you drag tasks across rows.
+**V1.0.2 · 2026-12-18**　Select a time range or insert urgent work partway through a task. The new member panel, two-week hours summary and monthly heatmap let you move from team workloads to one person’s schedule.
 
 [User guide and roadmap](GUIDE.md)
 
 ## What you can do
 
-- **Schedule work.** Switch between day, week and two-week views. Click an empty slot in day view to create a task. Drag it to change its time or assignee. Check it off when it’s done.
-- **Fit in urgent tasks.** Preview overlaps and choose which tasks to interrupt. The remaining hours and notes go to the backlog for you or a teammate to pick up.
+- **Schedule work.** Click or drag across empty hours in day view. Drag a task to change the time or assignee. Mark it complete when it’s done.
+- **Check team availability.** Read task names by week, compare hours over two weeks or scan the monthly heatmap. Click a name to see tasks and unscheduled hours.
+- **Handle urgent work.** Right-click the start time, check the assignee and choose which tasks to interrupt. The remaining hours and notes go to the backlog for pickup.
 - **Track changes.** Select “只看我的” (My tasks) to focus on your schedule, search the whole team’s work or jump from a notification to a changed task. Anyone can edit the schedule without individual approvals.
 - **Share ideas.** In “火花與熱點” (Ideas), share materials, comment and vote. You can still open the original discussion after turning an idea into a backlog item or scheduling it.
 

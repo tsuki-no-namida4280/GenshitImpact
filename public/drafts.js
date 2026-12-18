@@ -130,7 +130,7 @@ const drafts=(()=>{
   const t=item.task
   const title=item.title.trim()||item.original?.title||item.original?.[0]||'未命名'+item.kind
   const context=[item.kind]
-  if(t&&t.p>=0)context.push(name(t.p),item.date?md(t.d)+' '+when(t.a,t.b):'日期未填')
+  if(t&&t.p>=0)context.push(t.p===null?'尚未選擇負責人':name(t.p),item.date?md(t.d)+' '+when(t.a,t.b):'日期未填')
   if(t&&t.p<0)context.push((t.b-t.a)+' 小時')
   if(item.temporary)context.push('僅限本頁，請勿重新整理')
   node.innerHTML='<div class="draft-copy"><span class="draft-grip" aria-hidden="true"></span><strong></strong><small></small></div><div class="row"><button class="draft-drop">放棄編輯</button><button class="primary">繼續編輯</button></div>'

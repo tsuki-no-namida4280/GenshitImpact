@@ -97,7 +97,7 @@ function pop(title,body,wide=false){
  if(!dlg.open)dlg.showModal()
  dlg.scrollTop=0
 }
-function go(s){section=s;paint();scrollTo(0,0)}
+function go(s){section=s;paint();syncPanel();scrollTo(0,0)}
 function change(d1,s){d=d1;span=s;paint()}
 function header(){
  $('head').innerHTML='<div class="brand"><img src="portrait.png?v=3" width="44" height="44" alt="">GenShit-Impact</div><div class="line"></div><nav>'+btn(ic('calendar')+'團隊排程','go(0)',section===0?'on':'')+btn(ic('spark')+'火花與熱點','go(1)',section?'on':'')+'</nav><div class="grow"></div>'+'<div id="presence" class="row"></div><div class="tools"><div class="line"></div>'+btn(ic('undo')+'復原','undo()','undo-action','復原上一步').replace('<button ',before?'<button ':'<button disabled ')+btn(ic('bell')+'通知','notices()','notice-action '+(unread?'bell':''),'通知與更新')+'</div>'+btn(face(me)+'<span>'+esc(name(me))+' ▾</span>','members()','flat namecard','切換身分或管理成員')

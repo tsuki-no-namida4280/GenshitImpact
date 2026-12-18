@@ -11,7 +11,7 @@ const unit=x=>(x-8)*100/14
 function scale(){
  return '<div class="topscale">'+['上午','下午','晚上'].map((s,i)=>'<span class="part">'+ic(['dawn','sun','moon'][i])+s+'</span>').join('')+'<div class="hr">'+seq(15,8).map(h=>'<span class="hour" style="left:'+unit(h)+'%">'+(d===localDay()&&clockHour()>=8&&clockHour()<22&&Math.abs(nowPos()-h)<0.58?'':at(h))+'</span>').join('')+(d===localDay()&&clockHour()>=8&&clockHour()<22?'<span class="nowtime" style="left:clamp(24px,'+unit(nowPos())+'%,calc(100% - 24px))">'+pad(clockHour())+':'+pad(new Date().getMinutes())+'</span>':'')+'</div></div>'
 }
-const daysOf=span=>seq(span,span===1?d:Math.floor(d/7)*7)
+const daysOf=span=>span===31?monthDays():seq(span,span===1?d:Math.floor(d/7)*7)
 const clockHour=()=>new Date().getHours()
 const nowPos=()=>clockHour()+new Date().getMinutes()/60
 const get=(p,day)=>list.filter(t=>t.p===p&&t.d===day).sort((a,b)=>a.a-b.a)
@@ -26,33 +26,72 @@ function row(p,days){
  let use=[],lanes=[]
  jobs[0].forEach(t=>{let i=use.findIndex(end=>end<=t.a);if(i<0)i=use.length;use[i]=t.b;lanes.push(i)})
  const clash=jobs.some(j=>j.some((t,i)=>j.slice(i+1).some(x=>x.a<t.b)))
- const count=span===1?Math.max(1,use.length):Math.max(1,...jobs.map(j=>j.length))
+ const more=span===7&&jobs.some(group=>group.length>2)
+ const cap=more&&!expandedRows.has(p)
+ const count=span===1?Math.max(1,use.length):Math.max(1,...jobs.map(j=>cap?Math.min(3,j.length):j.length))
  // Keep the note visible even when overlapping tasks share a row.
  const hasNotes=jobs.some(group=>group.some(t=>t.note?.trim()))
- const minLane=hasNotes?(count===1?59:41):26
- const ht=Math.max(base(),count*minLane+8),step=(ht-8)/count
- let html=span===1?'<div class="track" data-row="'+p+'" data-day="'+d+'">'+jobs[0].map((t,i)=>tile(t,'left:calc('+unit(t.a)+'% + 2px);width:calc('+((t.b-t.a)*100/14)+'% - 4px);top:'+(5+step*lanes[i])+'px;height:'+(step-2)+'px',count>1?'lane':t.b-t.a<2?'tiny':'',true,span)).join('')+'</div>':'<div class="weekrow">'+days.map((day,j)=>'<div class="wc '+(day===localDay()?'today':'')+'" data-row="'+p+'" data-day="'+day+'">'+jobs[j].map((t,i)=>tile(t,'top:'+(5+step*i)+'px;height:'+(step-2)+'px',count>1?'lane':'',false,span)).join('')+'</div>').join('')+'</div>'
- return '<div class="r" style="--rh:'+ht+'px"><div class="names">'+face(p)+'<div><b>'+esc(name(p))+(p===me?'<span class="who">我</span>':'')+'</b><small>'+esc(people[p][1])+'</small></div>'+(clash?'<span class="overlap" title="時段重疊">重疊</span>':'')+'</div>'+html+'</div>'
+ const minLane=span!==1?(prefs.density==='舒適'?32:22):hasNotes&&prefs.notes&&!dense?(count===1?59:41):26
+ const ht=Math.max(span===7?dense?35:46:span===14?38:base(),count*minLane+8+(more&&!cap?22:0)),step=(ht-8-(more&&!cap?22:0))/count
+ let html=span===1?'<div class="track" data-row="'+p+'" data-day="'+d+'">'+jobs[0].map((t,i)=>tile(t,'left:calc('+unit(t.a)+'% + 2px);width:calc('+((t.b-t.a)*100/14)+'% - 4px);top:'+(5+step*lanes[i])+'px;height:'+(step-2)+'px',count>1?'lane':t.b-t.a<2?'tiny':'',true,span)).join('')+'</div>':'<div class="weekrow">'+days.map((day,j)=>'<div class="wc '+(day===localDay()?'today':'')+'" data-row="'+p+'" data-day="'+day+'">'+(cap?[...jobs[j]].sort((a,b)=>Number(!!b.hot)-Number(!!a.hot)).slice(0,2):jobs[j]).map((t,i)=>tile(t,'top:'+(5+step*i)+'px;height:'+(step-2)+'px',count>1?'lane':'',false,span)).join('')+(more&&jobs[j].length>2?btn(cap?'＋ '+(jobs[j].length-2)+' 項':'收合','toggleWeekRow('+p+')','week-more'):'')+'</div>').join('')+'</div>'
+ return '<div class="r" style="--rh:'+ht+'px"><div class="names">'+face(p)+'<div><b>'+esc(name(p))+(p===me?'<span class="who">我</span>':'')+'</b><small>'+esc(people[p][1])+'</small></div>'+(clash?'<span class="overlap" title="時段重疊">重疊</span>':'')+btn('•••','rowActions('+p+')','row-actions',name(p)+'的排程操作')+'</div>'+html+'</div>'
 }
-function base(){return Math.max(55,Math.min(78,Math.floor((innerHeight-(innerHeight<811?292:345))/8)))}
+function base(){return dense?44:prefs.density==='舒適'?78:60}
+function teamRows(days){
+ return seq(people.length).filter(i=>!people[i][3]||i===me||days.some(dt=>get(i,dt).length>0))
+}
+function findTeammate(){
+ const members=teamRows(daysOf(span))
+ pop('定位成員','<input type="search" id="row-query" aria-label="搜尋姓名或職稱" placeholder="搜尋姓名或職稱" autocomplete="off"><div class="row-results"></div>')
+ const input=$('row-query'),results=dlg.querySelector('.row-results')
+ input.oninput=()=>{
+  const q=input.value.trim().toLowerCase()
+  const hits=members.filter(i=>[name(i),people[i][1]].some(v=>v.toLowerCase().includes(q)))
+  results.innerHTML=hits.map(i=>btn(face(i)+esc(name(i))+'<small>'+esc(people[i][1])+'</small>','jumpToMember('+i+')','flat')).join('')||'<small>找不到符合的成員</small>'
+  results.scrollTop=0
+ }
+ input.onkeydown=e=>{
+  if(e.isComposing)return
+  const first=results.querySelector('button')
+  if(e.key==='Enter'){e.preventDefault();first?.click()}
+  if(e.key==='ArrowDown'){e.preventDefault();first?.focus()}
+ }
+ input.oninput()
+ input.focus()
+}
+function jumpToMember(i){
+ closeBox()
+ if(mine&&i!==me){mine=false;paint()}
+ const grid=app.querySelector('.scroller')
+ const row=grid.querySelector('[data-row="'+i+'"]')?.closest('.r')
+ if(!row)return
+ const {top,bottom}=visibleGrid(grid),rect=row.getBoundingClientRect()
+ grid.scrollTop+=rect.top-top-Math.max(0,(bottom-top-rect.height)/2)
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const mark={outline:'2px solid #457bea',outlineOffset:'-2px'}
+ row.animate(reduced?[mark,mark]:[mark,{...mark,offset:.68},{...mark,outlineColor:'transparent'}],2200)
+ row.querySelector('.names').animate([{background:'#dbeaff'},{background:'#dbeaff',offset:reduced?1:.68},{background:'#fff'}],2200)
+}
 function schedule(span){
  const days=daysOf(span)
- const ps=mine?[me]:seq(people.length).filter(i=>!people[i][3]||i===me||days.some(dt=>get(i,dt).length>0))
+ const ps=mine?[me]:teamRows(days)
+ if(span===31||span===14&&showHours)return overview(ps,days,span)
  const scalehead=span===1?scale():'<div class="wkhead">'+days.map(dt=>btn(md(dt)+'<small>'+(dt===localDay()?'今天':week(dt))+'</small>','change('+dt+',1)','wd '+(dt===localDay()?'today':''))).join('')+'</div>'
- return '<div class="scroller"><div class="sheet '+(span===7?'wk':span===14?'two':'')+'" style="--span:'+span+'"><div class="r sheethead"><div class="names">'+ic('users')+'內容組 <small>'+ps.length+' 人</small></div>'+scalehead+'</div><div class="tracks">'+ps.map(p=>row(p,days)).join('')+(span===1&&d===localDay()&&clockHour()>=8&&clockHour()<22?'<div class="needle" style="left:calc(var(--names) + (100% - var(--names)) * '+(nowPos()-8)+' / 14)"></div>':'')+'</div></div></div>'
+ return '<div class="scroller"><div class="sheet '+(span===7?'wk':span===14?'two':'')+'" style="--span:'+span+'"><div class="r sheethead"><div class="names">'+btn(ic('search')+'內容組 <small>'+ps.length+' 人</small>','findTeammate()','row-launch','定位成員')+'</div>'+scalehead+'</div><div class="tracks">'+ps.map(p=>row(p,days)).join('')+(span===1&&d===localDay()&&clockHour()>=8&&clockHour()<22?'<div class="needle" style="left:calc(var(--names) + (100% - var(--names)) * '+(nowPos()-8)+' / 14)"></div>':'')+'</div></div></div>'
 }
-const ranges=[1,7,14]
-const labels=['單日','一週','雙週']
-const steps=[['前一天','下一天'],['上一週','下一週'],['前兩週','後兩週']]
+const ranges=[1,7,14,31]
+const labels=['單日','一週','雙週','月覽']
+const steps=[['前一天','下一天'],['上一週','下一週'],['前兩週','後兩週'],['上個月','下個月']]
 function period(days){
+ if(days.length>14)return dt(d).getFullYear()+' 年 '+(dt(d).getMonth()+1)+' 月'
  return days.length===1?md(d)+'　'+week(d):md(days[0])+' – '+md(days.at(-1))
 }
 function periodControls(index){
  const days=daysOf(ranges[index])
  const [prev,next]=steps[index]
  return btn('今天','change(localDay(),span)','period-step')+
-  btn(ic('left')+prev,'change(d-span,span)','period-step')+
-  btn(next+ic('right'),'change(d+span,span)','period-step')+
+  btn(ic('left'),'shiftPeriod(-1)','period-step',prev)+
+  btn(ic('right'),'shiftPeriod(1)','period-step',next)+
   '<label class="datepick"><h1>'+period(days)+'</h1><input type="date" aria-label="跳到日期" value="'+dateValue(d)+'" onclick="this.showPicker?.()" onchange="if(this.value)change(dayNum(new Date(this.value+\'T12:00:00\')),span)"></label>'
 }
 function switcher(index){
@@ -60,14 +99,15 @@ function switcher(index){
   labels.map((title,i)=>'<button type="button" aria-pressed="'+(i===index)+'" onclick="chooseView('+i+')">'+title+'</button>').join('')+'</div>'
 }
 function board(landedId){
+ syncPanel()
  clearAim()
  if(pointerPosition)requestAnimationFrame(refreshAim)
  const i=ranges.indexOf(span)
  const tab='<div class="period">'+periodControls(i)+'</div>'+switcher(i)
- const tower='<div class="toolbar"><div class="row datebar">'+tab+'</div><div class="row teamopts">'+btn(ic('search')+'搜尋工作<kbd aria-hidden="true">Ctrl K</kbd>','workFinder.open()','find-launch','搜尋工作')+btn(ic('user')+(mine?'看全隊':'只看我的'),'mine=!mine;paint()',mine?'soft':'')+btn(ic('bolt')+'插入急件','editor(0,me,smartStart(),true)','danger')+btn(ic('plus')+'新增工作','editor()','primary')+'</div></div>'
- const html=tower+queue()+'<div class="view-window">'+schedule(span)+'</div>'
+ const tower='<div class="toolbar"><div class="row datebar">'+tab+'</div><div class="row teamopts">'+btn(ic('search')+'搜尋工作<kbd aria-hidden="true">Ctrl K</kbd>','workFinder.open()','find-launch','搜尋工作')+btn(ic('user')+(mine?'看全隊':'只看我的'),'mine=!mine;paint()',mine?'soft':'')+btn(ic('bolt')+'插入急件','editor(0,mine?me:null,smartStart(),true)','danger')+btn(ic('plus')+'新增工作','editor()','primary')+'</div></div>'
+ const html=tower+labBar()+queue()+'<div class="view-window">'+schedule(span)+'</div>'
  const scroller=app.querySelector('.view-window:not(.sliding)>.scroller')
- if(!scroller||scroller.dataset.view!==d+'/'+span){
+ if(!scroller||scroller.dataset.view!==d+'/'+span||scroller.firstElementChild.classList.contains('overview')!==(span===31||span===14&&showHours)){
   app.innerHTML=html
   app.querySelector('.scroller').dataset.view=d+'/'+span
   return
@@ -92,7 +132,7 @@ function refreshSchedule(scroller,html,landedId){
  const key=anchor?.querySelector('[data-row]').dataset.row
  const oldY=anchor?.getBoundingClientRect().top
  const railX=app.querySelector('.queue').scrollLeft
- updatePart('.toolbar')
+ updatePart('.toolbar');updatePart('.lab-bar')
  updatePart('#queue')
  app.querySelector('.queue').scrollLeft=railX
  updatePart('.sheethead')
@@ -167,8 +207,15 @@ function avoidWorkToast(tile){
 }
 // Remote changes draw attention in place. Only deliberate local actions scroll the board.
 function revealWork(id,{passive=false,focus=false,keep=false}={}){
+ if(!passive&&byId(id)?.p<0&&(folded||focusMode)){
+  folded=false;focusMode=false;board()
+ }
  const tile=app.querySelector('.tile[data-id="'+id+'"],.item[data-id="'+id+'"]')
- if(!tile)return
+ if(!tile){
+  const t=byId(id)
+  if(t&&!passive){const cell=app.querySelector('.heat[data-row="'+t.p+'"][data-day="'+t.d+'"]');if(cell){exposeTile(cell.closest(".scroller"),cell);cell.focus({preventScroll:true})}}
+  return
+ }
  if(!passive){
   const scroller=tile.closest('.scroller')
   if(scroller)exposeTile(scroller,tile)
@@ -212,7 +259,7 @@ function startViews(){
  return motion
 }
 function drawViews(m,pos){
- m.pos=Math.max(0,Math.min(2,pos))
+ m.pos=Math.max(0,Math.min(3,pos))
  m.thumb.style.transform='translateX('+(m.pos*100)+'%)'
  m.pages.forEach((p,i)=>p.style.transform='translate3d('+((i-m.pos)*100)+'%,0,0)')
  const nearest=Math.round(m.pos)
@@ -238,7 +285,7 @@ function settleView(m,index){
   m.pages[index].dataset.view=d+'/'+span
   m.bar.classList.remove('scrubbing')
   viewMotion=null
-  refreshAim()
+  syncPanel();app.querySelector('.lab-bar').outerHTML=labBar();refreshAim()
   syncLater()
  }
  frame(start)
@@ -288,17 +335,65 @@ function paint(){
  header();if(section)wall();else board()
 }
 let form
+function rowActions(p){
+ pop(esc(name(p))+' · '+md(d),btn(ic('plus')+'新增工作','editor(0,'+p+')')+
+  btn(ic('bolt')+'插入急件','editor(0,'+p+',smartStart(),true)','danger')+
+  btn(ic('calendar')+'查看當日排程','change(d,1);jumpToMember('+p+')','soft'))
+}
+function setupRushOwner(){
+ const select=$('person')
+ select.hidden=true
+ const grid=select.parentElement
+ grid.classList.add('rush-time')
+ grid.insertAdjacentHTML('beforebegin','<div class="rush-owner"><button type="button" id="owner-toggle" aria-controls="owner-list" aria-expanded="false"></button><div id="owner-list" hidden><input type="search" aria-label="搜尋負責人" placeholder="搜尋姓名或職稱" autocomplete="off"><div class="row-results"></div></div></div>')
+ const toggle=$('owner-toggle'),panel=$('owner-list'),input=panel.querySelector('input'),results=panel.lastElementChild
+ const options=[...select.options].filter(o=>o.value!=='').map(o=>Number(o.value))
+ function render(){
+  const q=input.value.trim().toLowerCase()
+  const hits=options.filter(i=>[name(i),people[i][1]].some(v=>v.toLowerCase().includes(q)))
+  results.innerHTML=hits.map(i=>'<button type="button" class="flat" data-owner="'+i+'">'+face(i)+esc(name(i))+'<small>'+esc(people[i][1])+'</small></button>').join('')||'<small>找不到符合的成員</small>'
+  results.scrollTop=0
+ }
+ function expand(open){
+  panel.hidden=!open
+  toggle.setAttribute('aria-expanded',String(open))
+  if(open){input.value='';render();input.focus()}else toggle.focus()
+ }
+ toggle.onclick=()=>expand(panel.hidden)
+ input.oninput=e=>{e.stopPropagation();render()}
+ panel.onkeydown=e=>{
+  if(e.isComposing)return
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();expand(false)}
+  if(e.target===input&&e.key==='Enter'){e.preventDefault();results.querySelector('button')?.click()}
+ }
+ results.onclick=e=>{
+  const button=e.target.closest('[data-owner]')
+  if(!button)return
+  expand(false)
+  if(select.value===button.dataset.owner)return
+  select.value=button.dataset.owner
+  select.dispatchEvent(new Event('input',{bubbles:true}))
+  preview()
+ }
+}
+function showRushOwner(p){
+ const ready=p!==null
+ $('owner-toggle').innerHTML='<small>負責人</small>'+(ready?face(p)+'<strong>'+esc(name(p))+'</strong><small>'+esc(people[p][1])+'</small>':'請選擇負責人')+'<span aria-hidden="true">▾</span>'
+ const submit=dlg.querySelector('.under .primary')
+ submit.disabled=!ready
+ submit.textContent=ready?'確認插入至'+name(p)+'的排程':'確認插入'
+}
 function smartStart(){return d===localDay()&&clockHour()>=8&&clockHour()<22?Math.min(20,clockHour()):14}
 function editor(id=0,p=me,a=smartStart(),rush=false,day=d,seed='',fromPending=null,draft=null){
  const t=draft||fromPending||(id?byId(id):null)
  editing(id?'工作 · '+id:(rush?'插入急件':'新增工作'))
- form=t?{...t}:{id:0,p,d:day,a,b:Math.min(22,a+2),k:p>=0?people[p][2]:2,hot:rush,title:seed,note:'',done:false,source:''}
+ form=t?{...t}:{id:0,p,d:day,a,b:Math.min(22,a+2),k:p!=null&&p>=0?people[p][2]:2,hot:rush,title:seed,note:'',done:false,source:''}
  const f=form,isPending=f.p<0
  const opt=(v,c,l)=>'<option value="'+v+'" '+(v===c?'selected':'')+'>'+l+'</option>'
  const tm=(sel,begin,end)=>seq(end-begin+1,begin).map(v=>opt(v,sel,at(v))).join('')
  const fields='<input id="what" class="title" aria-label="工作內容" maxlength="90" placeholder="寫下想讓大家知道的事" value="'+esc(f.title)+'">'+
  (isPending?'<div class="row"><label for="duration">工作長度</label><select id="duration" style="width:134px">'+seq(14,1).map(n=>opt(n,f.b-f.a,n+' 小時')).join('')+'</select></div>':
- '<div><div class="pair" style="margin-bottom:7px"><input type="date" id="taskday" aria-label="工作日期" value="'+dateValue(f.d)+'" style="width:155px;padding:4px"><span id="len" class="hint"></span></div><div class="formgrid"><select id="person" aria-label="成員">'+people.map((x,i)=>x[3]&&i!==f.p&&i!==me?'':opt(i,f.p,esc(x[0]))).join('')+'</select><select id="start" aria-label="開始">'+tm(f.a,8,21)+'</select><select id="end" aria-label="結束">'+tm(f.b,9,22)+'</select></div></div>')+
+ '<div><div class="pair" style="margin-bottom:7px"><input type="date" id="taskday" aria-label="工作日期" value="'+dateValue(f.d)+'" style="width:155px;padding:4px"><span id="len" class="hint"></span></div><div class="formgrid"><select id="person" aria-label="成員">'+(rush&&f.p===null?'<option value="">請選擇負責人</option>':'')+people.map((x,i)=>x[3]&&i!==f.p&&i!==me?'':opt(i,f.p,esc(x[0]))).join('')+'</select><select id="start" aria-label="開始">'+tm(f.a,8,21)+'</select><select id="end" aria-label="結束">'+tm(f.b,9,22)+'</select></div></div>')+
  '<textarea id="note" rows="2" aria-label="補充" placeholder="補充說明或連結（選填）">'+esc(f.note)+'</textarea><div class="swatches" id="sw"></div><div id="impact" class="inform" hidden></div>'
  const transfer=id&&!isPending&&!fromPending?btn(ic('tray')+'移到待辦','confirmWorkAction(sendQueue)','flat')+btn(ic('next')+'隔日續做','confirmWorkAction(toNext)','flat'):''
  const interrupt=id&&!isPending&&!f.hot&&!f.done?btn(ic('bolt')+'插入急件','editor(0,'+f.p+','+(f.d===localDay()&&f.a<=clockHour()&&f.b>clockHour()?clockHour():f.a)+',true,'+f.d+')','flat alertbtn'):''
@@ -306,6 +401,8 @@ function editor(id=0,p=me,a=smartStart(),rush=false,day=d,seed='',fromPending=nu
  const bottom='<div class="row under">'+(id&&!isPending?btn(ic('check')+(f.done?'取消完成':'標為完成'),'submitWork(true)','flat blue')+'<div class="grow"></div>':'')+btn('取消','closeBox()')+btn(rush?'確認插入':id?'儲存':isPending?'加入待辦':'新增工作','submitWork()','primary')+'</div>'
  pop((rush?'<span class="alertbtn">'+ic('bolt')+' 插入急件</span>':isPending?'待辦工作':id?'編輯工作':'新增工作'),fields+actions+(id?'<div class="pair">'+btn('刪除','removeTask('+id+')','delete-work small')+(f.idea?btn('原始點子','linkedIdea()','flat blue small'):'')+(isPending?btn('安排時間','assignPending()','flat blue small'):'')+'</div>':'')+bottom)
  color(f.k);form.rush=rush
+ if(!id&&!isPending&&!fromPending&&!f.idea)workModes()
+ if(rush)setupRushOwner()
  if(!isPending)for(let key of ['person','start','end','taskday'])$(key).onchange=preview
  preview();$('what').focus();if(rush)$('what').select()
 }
@@ -317,24 +414,31 @@ function preview(){
  const f=form,box=$('impact')
  box.hidden=true
  if(f.p<0)return
- if($('taskday').value)f.d=dayNum(new Date($('taskday').value+'T12:00:00'));f.p=+$('person').value;f.a=+$('start').value;f.b=+$('end').value
+ if($('taskday').value)f.d=dayNum(new Date($('taskday').value+'T12:00:00'));f.p=$('person').value===''?null:+$('person').value;f.a=+$('start').value;f.b=+$('end').value
  $('len').textContent=f.a<f.b?(f.b-f.a)+' 小時':''
+ if(f.rush){
+  showRushOwner(f.p)
+  if(f.p===null)return
+ }
  const hit=get(f.p,f.d).filter(t=>t.id!==f.id&&t.a<f.b&&t.b>f.a)
  if(f.a>=f.b){box.hidden=false;box.innerHTML='請選擇晚於開始時間的結束時間。';return}
- if(!hit.length)return
+ if(!hit.length&&!f.rush)return
  box.hidden=false;box.className='inform amber'
  if(!f.rush){box.innerHTML='和「'+esc(hit[0].title)+'」時段重疊，仍可並排顯示。';return}
  const candidates=hit.filter(t=>!t.done&&!t.hot)
- box.innerHTML=(candidates.length?'<b>被打斷的工作</b>'+candidates.map(t=>'<label class="row" style="margin:6px 0;align-items:start"><input style="width:16px;flex:none;margin:4px 0" type="checkbox" name="interrupted" value="'+t.id+'" checked><span>'+esc(t.title)+'<br>'+(t.a<f.a?when(t.a,f.a)+' 保留，':'')+'後段 '+(t.b-Math.max(f.a,t.a))+' 小時移到待辦</span></label>').join('')+'<small>取消勾選可保留原工作，並排顯示。</small>':'')+(candidates.length<hit.length?'<p>已完成的區段及其他急件保留在原位。</p>':'')
+ box.setAttribute('aria-live','polite')
+ box.className=candidates.length?'inform amber':'inform'
+ box.innerHTML='<b>'+esc(name(f.p))+' · '+(candidates.length?'可中斷的工作（'+candidates.length+'）':hit.length?'沒有可中斷的工作':'此時段沒有重疊工作')+'</b>'+(candidates.length?''+candidates.map(t=>'<label class="row" style="margin:6px 0;align-items:start"><input style="width:16px;flex:none;margin:4px 0" type="checkbox" name="interrupted" value="'+t.id+'" checked><span>'+esc(t.title)+'<br>'+(t.a<f.a?when(t.a,f.a)+' 保留，':'')+'後段 '+(t.b-Math.max(f.a,t.a))+' 小時移到待辦</span></label>').join('')+'<small>取消勾選可保留原工作，並排顯示。</small>':'')+(candidates.length<hit.length?'<p>已完成的區段及其他急件保留在原位。</p>':'')
 }
 function workDraft(){
  const f={...form}
- delete f.rush
+ delete f.rush;delete f.previousChecks
  f.title=$('what').value.trim();f.note=$('note').value.trim()
  if(f.p<0){f.a=8;f.b=f.a+(+$('duration').value)}
  return f
 }
 function validWork(f){
+ if(f.p===null){$('owner-toggle').focus();return false}
  if(f.p>=0&&!$('taskday').value){$('taskday').focus();return false}
  if(!f.title){$('what').placeholder='請先輸入工作內容';$('what').focus();return false}
  if(f.a>=f.b){$('end').focus();return false}
@@ -349,7 +453,9 @@ function submitWork(toggle=false){
  let n=0
  if(form.rush){
   for(const box of dlg.querySelectorAll('input[name=interrupted]:checked')){
-   const t=byId(+box.value),orig=t.p
+   const t=byId(+box.value)
+   if(!t||t.p!==f.p||t.d!==f.d||t.hot||t.done||t.a>=f.b||t.b<=f.a)continue
+   const orig=t.p
    let later={...t,id:uid(),p:-1,sample:false,a:Math.max(f.a,t.a),source:name(orig)+' · 待續'}
    if(t.a<f.a){t.b=f.a;delete t.sample}else list=list.filter(x=>x.id!==t.id)
    list.push(later);n++
@@ -358,7 +464,7 @@ function submitWork(toggle=false){
  const old=byId(f.id)
  if(!old||!same(old,f))delete f.sample
  if(old)Object.assign(old,f);else{f.id=uid();list.push(f)}
- let msg=form.rush?'已插入急件'+(n?'，'+n+' 段工作已回到待辦':''):f.p<0?'已更新待辦':toggle&&f.done?'已完成「'+f.title+'」':name(f.p)+' · '+when(f.a,f.b)+'　'+f.title
+ let msg=form.rush?'已插入急件至'+name(f.p)+'的排程'+(n?'，'+n+' 段工作已回到待辦':''):f.p<0?'已更新待辦':toggle&&f.done?'已完成「'+f.title+'」':name(f.p)+' · '+when(f.a,f.b)+'　'+f.title
  if(f.idea){section=0;span=1}
  if(f.p>=0){mine=mine&&f.p===me;d=f.d}
  finish(msg,{locate:f.id})
@@ -396,7 +502,7 @@ function toNext(id,draft){
  finish('已保留原時段，另排到 '+md(d)+' '+week(d)+'，可拖曳調整時段或換人',{locate:list.at(-1).id})
 }
 app.addEventListener('pointerdown',e=>{
- if(section||e.button!==0||dlg.open||drag||viewMotion)return
+ if(section||e.button!==0||dlg.open||drag||viewMotion||span===31||span===14&&showHours)return
  const box=e.target.closest('[data-id]');if(!box)return
  const t=byId(+box.dataset.id),side=e.target.dataset.size
  const r=box.getBoundingClientRect()
@@ -509,7 +615,10 @@ function moveDrag(e){
   g.ghost.style.transform='translate3d('+(e.clientX-g.dx)+'px,'+(e.clientY-g.dy)+'px,0)'
  }
  let hit=document.elementFromPoint(e.clientX,e.clientY)
- g.q=!!hit?.closest('#queue')&&t.p>=0&&!g.side;g.target=null
+ if(folded&&!focusMode&&t.p>=0&&!g.side&&hit?.closest('.tray-toggle')){
+  document.body.classList.add('drag-tray')
+ }
+ g.q=!!hit?.closest('#queue,.tray-toggle')&&t.p>=0&&!g.side;g.target=null
  let row=g.side?g.box.closest('.track'):hit?.closest('[data-row]')
  if(!row){
   clearDrop()
@@ -544,7 +653,7 @@ function cancelDrag(){
  cancelAnimationFrame(g.frame)
  if(app.hasPointerCapture(g.pointer))app.releasePointerCapture(g.pointer)
  g.ghost?.remove();g.badge?.remove()
- g.box.classList.remove('hold');clearDrop();document.body.classList.remove('dragging')
+ g.box.classList.remove('hold');clearDrop();document.body.classList.remove('dragging','drag-tray')
 }
 document.addEventListener('pointerup',e=>{
  if(!drag||e.pointerId!==drag.pointer)return
@@ -627,8 +736,8 @@ document.addEventListener('scroll',refreshAim,true)
 app.addEventListener('click',e=>{
  if(skip||section||e.target.closest('button'))return
  const r=e.target.closest('[data-row]');if(!r)return
- if(span!==1){change(+r.dataset.day,1);return}
- editor(0,+r.dataset.row,hourAt(r,e.clientX))
+ if(span!==1){openDay(+r.dataset.row,+r.dataset.day);return}
+ if(!rangeClick)editor(0,+r.dataset.row,hourAt(r,e.clientX))
 })
 
 function removeTask(id){
